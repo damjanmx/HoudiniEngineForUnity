@@ -13,6 +13,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Ramp editing
+
+Balanced Inspector layout and gradient change checks. Float curves now synchronize multi-key edits by resizing at the end and writing the sorted points through refreshed child parameter offsets. Kept tangent modes aligned when points cross and protected coincident rows from unintended deletion. Failed writes report the ramp name and slot.
+
 ### Input node headings — 15 December 2026
 
 Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
