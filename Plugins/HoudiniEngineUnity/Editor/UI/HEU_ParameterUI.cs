@@ -1754,7 +1754,7 @@ namespace HoudiniEngineUnity
                     new GUIContent(parameterData._labelName, GetFormattedTooltip(parameterData)));
 
                 string rampInterpolationInfo =
-                    "Ramp only supports Constant, Linear, and Free (Catmull-Rom) tangent modes!"
+                    "Approximate preview: Constant, Linear and Free (Catmull-Rom)."
                     + "\nOnly the Right Tangent mode for a point is supported."
                     + "\nUse the drop-down for each point below to set other smooth interpolation modes.";
 
@@ -1901,6 +1901,69 @@ namespace HoudiniEngineUnity
             return false;
         }
 
+        // Unity gives us sorted keys, not persistent point IDs. Reserve stationary
+        // points before matching moved ones, and never reuse an old row.
+        private static int[] MatchRampRows(List<HEU_ParameterUICache> rows, Keyframe[] keys,
+            GradientColorKey[] colors, Dictionary<float, int> original)
+        {
+            int count = keys != null ? keys.Length : colors.Length;
+            int previous = rows.Count / 3;
+            var matches = new int[count];
+            var used = new bool[previous];
+            for (int i = 0; i < count; ++i)
+            {
+                float time = keys != null ? keys[i].time : colors[i].time;
+                int index;
+                matches[i] = -1;
+                if (original.TryGetValue(time, out index) && !used[index])
+                {
+                    matches[i] = index;
+                    used[index] = true;
+                }
+            }
+
+            // First match horizontal moves by value/RGB, breaking ties by distance.
+            // When resizing, don't assign unrelated modes to unmatched new keys.
+            for (int pass = 0; pass < (count == previous ? 2 : 1); ++pass)
+            {
+                for (int i = 0; i < count; ++i)
+                {
+                    if (matches[i] >= 0) continue;
+                    float time = keys != null ? keys[i].time : colors[i].time;
+                    int best = -1;
+                    double bestDistance = double.PositiveInfinity;
+                    for (int j = 0; j < previous; ++j)
+                    {
+                        if (used[j]) continue;
+                        var value = rows[j * 3 + 1]._primaryValue;
+                        double delta;
+                        if (keys != null)
+                        {
+                            double diff = (double)keys[i].value - value.FloatArrayValue[0];
+                            delta = diff * diff;
+                        }
+                        else
+                        {
+                            Color diff = colors[i].color - value.ColorValue;
+                            delta = diff.r * diff.r + diff.g * diff.g + diff.b * diff.b;
+                        }
+                        if (pass == 0 && delta != 0) continue;
+                        double dx = (double)time - rows[j * 3]._primaryValue.FloatArrayValue[0];
+                        double distance = dx * dx + delta;
+                        if (distance < bestDistance)
+                        {
+                            best = j;
+                            bestDistance = distance;
+                        }
+                    }
+                    if (best < 0) continue;
+                    matches[i] = best;
+                    used[best] = true;
+                }
+            }
+            return matches;
+        }
+
         private void UpdateRampFromGraph(HEU_ParameterUICache cache, bool gradientModeChanged = false)
         {
             HEU_ParameterData ramp = cache._parameterData;
@@ -1935,6 +1998,7 @@ namespace HoudiniEngineUnity
                 return;
             }
 
+            int[] matches = MatchRampRows(rows, keys, colors, original);
             for (int i = 0; i < count; ++i)
             {
                 int offset = i * stride;
@@ -1945,8 +2009,7 @@ namespace HoudiniEngineUnity
                     return;
                 }
                 values[offset] = time;
-                int oldIndex;
-                if (!original.TryGetValue(time, out oldIndex)) oldIndex = count == previous ? i : -1;
+                int oldIndex = matches[i];
                 int oldMode = oldIndex < 0 ? -1 : rows[oldIndex * 3 + 2]._primaryValue.IntArrayValue[0];
                 if (color)
                 {

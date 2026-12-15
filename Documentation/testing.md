@@ -41,6 +41,10 @@
 
 - [ ] Disable automatic cooking. Change a right tangent from Linear to Constant. Close and reopen the popup and check the dropdown. Change the dropdown back, verify the graph, then cook. Repeat with gradient mode and individual color rows.
 
+## Ramp 07B — Match each moved ramp key to at most one original row
+
+- [ ] Set different smooth modes on adjacent points. Drag either across its neighbor and back, including with equal values. Repeat with a color ramp and verify the modes after recook. Change a right tangent explicitly and verify it takes precedence.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.
