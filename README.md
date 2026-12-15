@@ -42,6 +42,10 @@ s@unity_path = "environment/props/sphere_01";
 
 Primitives sharing a path form the same mesh output. Give different paths to objects that need different object-level properties. Shared parent paths are reused within the same output part.
 
+## Instance cleanup on recook
+
+Recooking replaces tracked prefab copies and generated groups even when instance names or paths change. No new attributes are required. If an older plugin already left untracked duplicates, rebuild once before testing.
+
 ## Existing attributes and groups
 
 Generated outputs resolve properties from their own source elements, including `unity_tag`, `unity_layer`, `unity_static`, scripts and stored attributes. Mesh generation retains material, collision-group and LOD processing, including groups such as `collision_geo`.

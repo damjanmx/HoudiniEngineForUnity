@@ -417,37 +417,38 @@ namespace HoudiniEngineUnity
         /// <inheritdoc />
         public void ClearInstances()
         {
+            // Destroy only generated scene copies. Names are user-controlled and the
+            // source prefabs, input overrides and shared prototype meshes must survive.
+            if (_objectInstanceInfos != null)
+            {
+                foreach (HEU_ObjectInstanceInfo info in _objectInstanceInfos)
+                {
+                    if (info == null || info._instances == null) continue;
+                    foreach (GameObject instance in info._instances)
+                        if (instance != null) HEU_GeneralUtility.DestroyImmediate(instance);
+                    info._instances.Clear();
+                }
+            }
+
+            // Attribute scopes also retain copies if an instance input was removed.
+            foreach (HEU_OutputAttributeScope scope in _scopedOutputs)
+                if (scope._isInstance && !scope._isPackedInstance && scope._gameObject != null)
+                    HEU_GeneralUtility.DestroyImmediate(scope._gameObject);
             _scopedOutputs.RemoveAll(scope => scope._isInstance);
-            // Packed copies share prototype meshes: destroy the GameObjects only.
-            // Ownership survives custom names, empty parent paths and domain reloads.
+
             foreach (GameObject instance in _packedInstances)
                 if (instance != null) HEU_GeneralUtility.DestroyImmediate(instance);
             _packedInstances.Clear();
-            GameObject outputGO = OutputGameObject;
-            if (outputGO == null)
-            {
-                return;
-            }
 
             if (_unityParentGroups != null)
             {
                 for (int i = _unityParentGroups.Count - 1; i >= 0; --i)
-                {
                     if (_unityParentGroups[i] != null)
-                    {
                         HEU_GeneralUtility.DestroyImmediate(_unityParentGroups[i]);
-                    }
-                }
                 _unityParentGroups.Clear();
             }
 
-            List<GameObject> instances = HEU_GeneralUtility.GetInstanceChildObjects(outputGO);
-            for (int i = 0; i < instances.Count; ++i)
-            {
-                HEU_GeneralUtility.DestroyGeneratedComponents(instances[i]);
-                HEU_GeneralUtility.DestroyImmediate(instances[i]);
-            }
-
+            _objectInstancesGenerated = false;
             _haveInstancesBeenGenerated = false;
         }
 
@@ -870,7 +871,7 @@ namespace HoudiniEngineUnity
             if (parentPaths != null)
                 ComposeUnityParentHierarchy(partTransform, parentPaths, ref instanceParents);
             else
-                ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, partTransform, partInfo.instanceCount, ref instanceParents);
+                ComposeTrackedSplitHierarchy(session, partTransform, partInfo.instanceCount, ref instanceParents);
             HEU_OutputAttributeReader attributeReader = new HEU_OutputAttributeReader(session, _geoID, _partID);
 
             int numInstances = instanceNodeIDs.Length;
@@ -961,13 +962,12 @@ namespace HoudiniEngineUnity
 
             Transform partTransform = OutputGameObject.transform;
 
-            Transform[] instanceToChildTransform = null;
-            bool bUseSplitAttr =
-                ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, partTransform, numInstances, ref instanceToChildTransform);
-
             HEU_ObjectInstanceInfo instanceInfo = GetObjectInstanceInfoWithObjectID(objectNodeID);
             if (instanceInfo != null && (instanceInfo._instancedInputs.Count > 0))
             {
+                Transform[] instanceToChildTransform = null;
+                bool bUseSplitAttr =
+                    ComposeTrackedSplitHierarchy(session, partTransform, numInstances, ref instanceToChildTransform);
                 List<HEU_InstancedInput> validInstancedGameObjects = instanceInfo._instancedInputs;
                 int instancedObjCount = validInstancedGameObjects.Count;
 
@@ -1038,7 +1038,7 @@ namespace HoudiniEngineUnity
 
             Transform[] instanceToChildTransform = null;
             bool bUseSplitAttr =
-                ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, partTransform, numInstances, ref instanceToChildTransform);
+                ComposeTrackedSplitHierarchy(session, partTransform, numInstances, ref instanceToChildTransform);
 
             HAPI_Transform[] instanceTransforms = new HAPI_Transform[numInstances];
             if (HEU_GeneralUtility.GetArray3Arg(_geoID, _partID, HAPI_RSTOrder.HAPI_SRT, session.GetInstanceTransformsOnPart, instanceTransforms, 0,
@@ -1103,7 +1103,7 @@ namespace HoudiniEngineUnity
 
             Transform[] instanceToChildTransform = null;
             bool bUseSplitAttr =
-                ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, partTransform, numInstances, ref instanceToChildTransform);
+                ComposeTrackedSplitHierarchy(session, partTransform, numInstances, ref instanceToChildTransform);
 
             for (int i = 0; i < numInstances; ++i)
             {
@@ -1269,7 +1269,7 @@ namespace HoudiniEngineUnity
             bool bUseSplitAttr = ComposeUnityParentHierarchy(session, partTransform, numInstances, ref instanceToChildTransform);
             if (!bUseSplitAttr)
             {
-                bUseSplitAttr = ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, partTransform,
+                bUseSplitAttr = ComposeTrackedSplitHierarchy(session, partTransform,
                     numInstances, ref instanceToChildTransform);
             }
 
@@ -3118,9 +3118,18 @@ namespace HoudiniEngineUnity
             return true;
         }
 
+        private bool ComposeTrackedSplitHierarchy(HEU_SessionBase session,
+            Transform parentTransform, int numInstances, ref Transform[] instanceToChildTransform)
+        {
+            if (_unityParentGroups == null) _unityParentGroups = new List<GameObject>();
+            return ComposeUnityInstanceSplitHierarchy(session, _geoID, _partID, parentTransform, numInstances,
+                ref instanceToChildTransform, _unityParentGroups);
+        }
+
         // Return is whether or not split attribute exists
         internal static bool ComposeUnityInstanceSplitHierarchy(HEU_SessionBase session, HAPI_NodeId geoID, HAPI_PartId partID,
-            Transform parentTransform, int numInstances, ref Transform[] instanceToChildTransform)
+            Transform parentTransform, int numInstances, ref Transform[] instanceToChildTransform,
+            List<GameObject> generatedGroups = null)
         {
             string instanceSplitAttrName = "";
             string[] instanceSplitAttr = null;
@@ -3172,7 +3181,8 @@ namespace HoudiniEngineUnity
             int numRequiredChildren = instanceSplitIndex;
 
             List<GameObject> childGameObjects = new List<GameObject>();
-            HEU_GeneralUtility.ComposeNChildren(parentTransform.gameObject, numRequiredChildren, ref childGameObjects, true);
+            HEU_GeneralUtility.ComposeNChildren(parentTransform.gameObject, numRequiredChildren, ref childGameObjects, generatedGroups == null);
+            if (generatedGroups != null) generatedGroups.AddRange(childGameObjects);
             instanceToChildTransform = new Transform[numInstances];
 
             // Finally, construct the mapping between instance index and transform
@@ -3186,9 +3196,7 @@ namespace HoudiniEngineUnity
 
                 int childIndex = instanceSplitToChildIndex[splitAttrValue];
 
-                if (parentTransform.childCount < childIndex) return false;
-
-                instanceToChildTransform[i] = parentTransform.GetChild(childIndex);
+                instanceToChildTransform[i] = childGameObjects[childIndex].transform;
             }
 
             return true;
