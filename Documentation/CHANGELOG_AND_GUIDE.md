@@ -13,6 +13,12 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Instance cleanup on recook
+
+Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.
+
+Previously orphaned copies and legacy split containers may require one Rebuild. Unity verification pending.
+
 ### Input node headings — 15 December 2026
 
 Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.

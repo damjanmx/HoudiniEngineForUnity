@@ -1,5 +1,12 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Instance cleanup — Unity verification pending
+
+- [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.
+- [ ] Change the count 10 → 3 → 0 → 8. Recook twice at each count. Repeat with default names, custom names, suffix only, and a mix of empty and nested paths. Change parent paths and check obsolete groups disappear.
+- [ ] Test split groups with a manual sibling named like the output plus `_0` and another ending in `_Instance1`. Both should survive ordinary recooks beside the generated groups and receive no instances. Change split values and remove the split attribute.
+- [ ] Check packed copies, shared meshes, instance flags, instance input overrides and offsets. Save and reopen the scene, recook, then bake and update a prefab. Verify counts, grouping and prefab connections.
+
 ## 22.0.508 upgrade checks — pending
 
 - [ ] Check a named input such as Select Collision Objects in both Unity themes. Only the heading should be bold, larger and higher contrast. Verify the title fits and the input controls retain their original styling. Check the strip spans the panel and the text has room on all sides in a narrow Inspector.
