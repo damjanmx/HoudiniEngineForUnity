@@ -2,9 +2,8 @@
 
 ## Changelog and usage documentation
 
-**Documentation date:** 13 October 2026  
-**Scope:** Cumulative custom features and bake workflow updates for Houdini 22.0.466.  
-**Status:** User confirmed prefab output suffix removal and manual reimport recovery. Automatic reimport and newest Bake UI changes await Unity verification.
+**Updated:** 15 December 2026 · **Base:** Houdini Engine for Unity 22.0.508  
+**Status:** Source merge checked. Unity compilation and Houdini cooking pending. Earlier entries and feature guides describe the builds on which changes were introduced.
 
 Stage numbers below describe this project's changes; they are not official SideFX release numbers.
 
@@ -13,6 +12,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 ---
 
 ## 1. Cumulative changelog
+
+### 22.0.508 merge — 15 December 2026
+
+Integrated 508 asset ID handling, asset folder lookup, material key and string parameter checks. Reconciled shared hierarchy and input support with component profiles, instance overrides, duplication and baking. See [merge decisions](MERGE_508.md).
 
 ### Empty bake targets on duplication — 16 October 2026
 

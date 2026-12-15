@@ -1,5 +1,18 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## 22.0.508 upgrade checks — pending
+
+Run in a project copy with the matching 508 runtime. Record Unity version, Console output and results. The earlier 466 results do not certify this build.
+
+1. Compile the editor and a player build. Check assembly discovery on Unity 6.6 and your oldest supported editor.
+2. Run 01. Bake, then update both a scene instance and a Project prefab. Reopen the scene and verify mesh and material links, including repeated material keys and subassets. Check scene-folder baking and both cleanup modes on disposable targets.
+3. Run 07 and 10. Check one initial Input Node slot, two independent multiparm lists, drag and drop, and string parameters. Test 09 terrain bake folder discovery.
+4. Run 11–18 for prefab and packed hierarchy, flags, path splits, colliders, LODs and scoped properties. Instance Inputs must start empty.
+5. Run 19–24 and root 21 for scripts, layers, profile values and typed bindings before and after bake/update.
+6. Duplicate an HDA with required inputs, overrides and a baked target. Verify the new base name, independent parameter edits and empty target list. Bake with a custom suffix and verify only the new prefab is linked.
+7. Repeat the full earlier suite below before release.
+
+
 Manual regression and acceptance tests for the official plugin and our custom fork. This is a test plan, not a record of completed tests. Unity compilation and live cook/bake testing must be performed in the target project.
 
 ## Test run

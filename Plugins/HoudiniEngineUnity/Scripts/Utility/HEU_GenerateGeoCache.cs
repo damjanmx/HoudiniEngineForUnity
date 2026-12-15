@@ -175,17 +175,23 @@ namespace HoudiniEngineUnity
                 List<int> faces = new List<int>();
                 List<int> offsets = new List<int>();
                 int[] vertices = new int[_vertexList.Length];
-                for (int i = 0; i < vertices.Length; ++i) vertices[i] = -1;
+                for (int i = 0; i < vertices.Length; ++i)
+                    vertices[i] = -1;
+
                 for (int i = 0; i < group.Value.Count; ++i)
                 {
                     int face = group.Value[i];
-                    if (!System.String.Equals(facePaths[face], path, System.StringComparison.Ordinal)) continue;
+                    if (!System.String.Equals(facePaths[face], path, System.StringComparison.Ordinal))
+                        continue;
+
                     int offset = _groupVertexOffsets[group.Key][i];
                     faces.Add(face);
                     offsets.Add(offset);
                     System.Array.Copy(_groupSplitVertexIndices[group.Key], offset, vertices, offset, _faceCounts[face]);
                 }
-                if (faces.Count == 0) continue;
+                if (faces.Count == 0)
+                    continue;
+
                 result._groupSplitVertexIndices.Add(group.Key, vertices);
                 result._groupSplitFaceIndices.Add(group.Key, faces);
                 result._groupVertexOffsets.Add(group.Key, offsets);

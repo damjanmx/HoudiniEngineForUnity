@@ -1,6 +1,6 @@
 # Houdini Engine for Unity — Custom Fork
 
-Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.466**. Development branch: `custom/houdini22.0`. The earlier 22.0.459 baseline is recorded as `baseline/houdini-22.0.459`; the current plugin includes the official 22.0.466 update.
+Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.508**. [Merge report](Documentation/MERGE_508.md) · [Test checklist](Documentation/TESTING.md)
 
 ## Duplicate HDA
 
