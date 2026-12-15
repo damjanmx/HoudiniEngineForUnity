@@ -2551,7 +2551,7 @@ namespace HoudiniEngineUnity
                                 return ReportUploadFailure(parameterData);
                             }
 
-                            Array.Copy(_paramFloats, parameterData._parmInfo.floatValuesIndex, tempColor, 0, parameterData.ParmSize);
+                            Array.Copy(tempColor, 0, _paramFloats, parameterData._parmInfo.floatValuesIndex, parameterData.ParmSize);
                         }
 
                         break;

@@ -35,6 +35,10 @@ The + button queues the new row and its values together. Structural edits valida
 
 Recovery is best effort: the plugin reverses completed structural changes and restores saved values after a failed graph resize where possible. Houdini may also reject recovery. The next successful cook rebuilds the Inspector from Houdini. Check the Console and the resulting rows before retrying.
 
+### Ramp 09 — Cache uploaded colors after successful writes
+
+Color uploads copy the new RGB or RGBA channels into the parameter cache, including color ramp values.
+
 ### Ramp editor focus
 
 Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.

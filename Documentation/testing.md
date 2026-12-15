@@ -29,6 +29,10 @@
 - [ ] Debugger or mock session: reject an insert, reject a second removal, and fail a value or interpolation write after resizing. Check that no dependent writes follow except recovery, the warning identifies the ramp and operation, and the next successful cook refreshes the rows. Compare against the original ramp when recovery succeeds.
 - [ ] Return invalid offsets or a mismatched live count. Verify no writes use those offsets. Fail a recovery call and verify a separate restoration warning and no repeated modifier on recook.
 
+## Ramp 09 — Cache uploaded colors after successful writes
+
+- [ ] Change a color key and standalone RGB and RGBA controls. Check the cooked colors and verify an unchanged second upload does not resend the color.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.
