@@ -1691,32 +1691,10 @@ namespace HoudiniEngineUnity
                                 }
                                 Color newVal = Color.Lerp(curVal, nextVal, 0.5f);
 
-                                AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                                var edit = AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
                                     parameterData._unityIndex, newPointInstanceIndex, 1);
-
-                                // Add modifier to update the new point that was just added with position, value, and interp settings
-                                // Color ramps have 4 floats (position, color3)
-                                int numFloatsPerPoint = 4;
-                                int newParamIndex =
-                                    (newPointInstanceIndex -
-                                     paramUICache._parameterData._parmInfo.instanceStartOffset) * numFloatsPerPoint;
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamIndex, 1, newPos);
-
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamIndex + 1, 1,
-                                    newVal[0]);
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamIndex + 2, 1,
-                                    newVal[1]);
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamIndex + 3, 1,
-                                    newVal[2]);
-
-                                int numIntsPerPoint = 1;
-                                int newParamIntIndex =
-                                    (newPointInstanceIndex -
-                                     paramUICache._parameterData._parmInfo.instanceStartOffset) * numIntsPerPoint;
-                                int gradientMode =
-                                    HEU_HAPIUtility.GradientModeToHoudiniColorRampInterpolation(previousGradientMode);
-                                AddMultiParmModifierPropertyInt(parameterData._unityIndex, newParamIntIndex + 1, 1,
-                                    gradientMode);
+                                edit._rampValues = new[] { newPos, newVal.r, newVal.g, newVal.b };
+                                edit._rampModes = new[] { HEU_HAPIUtility.GradientModeToHoudiniColorRampInterpolation(previousGradientMode) };
 
                                 GUILayout.EndHorizontal();
                                 break;
@@ -1858,20 +1836,9 @@ namespace HoudiniEngineUnity
                                 }
                                 float newVal = (nextVal + curVal) * 0.5f;
 
-                                AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                                var edit = AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
                                     parameterData._unityIndex, newPointInstanceIndex, 1);
-
-                                int newParamIndexOffset = (newPointInstanceIndex -
-                                                           paramUICache._parameterData._parmInfo.instanceStartOffset);
-
-                                // Add modifier to update the new point that was just added with position, value, and interp settings
-                                // Ramps have 2 floats (position, value)
-                                int numFloatsPerPoint = 2;
-                                int newParamFloatIndex = newParamIndexOffset * numFloatsPerPoint;
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamFloatIndex, 1,
-                                    newPos);
-                                AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamFloatIndex + 1, 1,
-                                    newVal);
+                                edit._rampValues = new[] { newPos, newVal };
 
                                 GUILayout.EndHorizontal();
                                 break;
@@ -2027,22 +1994,6 @@ namespace HoudiniEngineUnity
             }
 
             return tooltip;
-        }
-
-        private void AddMultiParmModifierPropertyFloat(int unityParamIndex, int instanceIndex, int numInstancesToAdd,
-            float floatValue)
-        {
-            HEU_ParameterModifier newModifier = AddMultiParmModifierProperty(
-                HEU_ParameterModifier.ModifierAction.SET_FLOAT, unityParamIndex, instanceIndex, numInstancesToAdd);
-            newModifier.FloatValue = floatValue;
-        }
-
-        private void AddMultiParmModifierPropertyInt(int unityParamIndex, int instanceIndex, int numInstancesToAdd,
-            int intValue)
-        {
-            HEU_ParameterModifier newModifier = AddMultiParmModifierProperty(
-                HEU_ParameterModifier.ModifierAction.SET_INT, unityParamIndex, instanceIndex, numInstancesToAdd);
-            newModifier.IntValue = intValue;
         }
 
         private void GetFloatRampPointData(HEU_ParameterUICache paramUICache, int pointIndex, ref float position,

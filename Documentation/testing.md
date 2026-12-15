@@ -22,6 +22,13 @@
 - [ ] Give two rows the same position numerically. If Houdini retains them, both must remain editable; separate the positions and recook to restore the graph. Check that + between identical positions does not insert a duplicate.
 - [ ] Cross two keys, try deleting the entire curve and repeat edits without closing the popup. Check the final point survives, no stale preview warning appears and the Console reports no failed writes.
 
+## Ramp 05 — HAPI writes and recovery (Unity verification pending)
+
+- [ ] On float and color ramps use + at the first, middle and last rows. Check the midpoint and value or RGB after cook. Remove the inserted row and verify unrelated parameters and another ramp are unchanged.
+- [ ] Paste larger and smaller curves, drag one point without resizing, then edit a numeric position and interpolation. Confirm the graph, rows and output agree. Try an ordinary multiparm Clear and asset drop.
+- [ ] Debugger or mock session: reject an insert, reject a second removal, and fail a value or interpolation write after resizing. Check that no dependent writes follow except recovery, the warning identifies the ramp and operation, and the next successful cook refreshes the rows. Compare against the original ramp when recovery succeeds.
+- [ ] Return invalid offsets or a mismatched live count. Verify no writes use those offsets. Fail a recovery call and verify a separate restoration warning and no repeated modifier on recook.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.

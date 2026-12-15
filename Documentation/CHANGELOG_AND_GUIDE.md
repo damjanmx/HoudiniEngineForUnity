@@ -29,6 +29,12 @@ Validate point counts, child references, row numbering, field types and scalar a
 
 Float and color graph edits use the complete set of keys. When the count changes, the plugin adjusts the end of the list and writes the edited rows using refreshed Houdini parameter offsets. A moved key no longer determines how many points are deleted. If Unity cannot display all stored positions, edit the numeric rows and recook. The + button skips an occupied midpoint.
 
+### Ramp 05 — HAPI write validation and recovery
+
+The + button queues the new row and its values together. Structural edits validate the live ramp and point range before resizing, then resolve fresh offsets before writing values. Normal uploads check cached ramp offsets against node storage bounds. A failed edit stops dependent writes to that ramp and reports the failed operation and point when known.
+
+Recovery is best effort: the plugin reverses completed structural changes and restores saved values after a failed graph resize where possible. Houdini may also reject recovery. The next successful cook rebuilds the Inspector from Houdini. Check the Console and the resulting rows before retrying.
+
 ### Ramp editor focus
 
 Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.

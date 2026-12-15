@@ -1002,31 +1002,11 @@ namespace HoudiniEngineUnity
                 return true;
             }
 
-            int numParamsPerPoint = paramData._parmInfo.instanceLength;
-            int pointID = (oldCount - 1) * numParamsPerPoint;
-
-            if (pointID >= paramData._childParameterIDs.Count)
-            {
-                HEU_Logger.LogWarningFormat("{0}: subparameters are not found.", parameterName);
-                return false;
-            }
-
-            int parmIndex = paramData._childParameterIDs[pointID];
-
+            int first = paramData._parmInfo.instanceStartOffset;
             if (numPoints > oldCount)
-            {
-                int numAdd = numPoints - oldCount;
-                HEU_ParameterData childParameter = _parameterList[parmIndex];
-                int instanceIndex = childParameter._parmInfo.instanceNum;
-                InsertInstanceToMultiParm(paramData._unityIndex, instanceIndex, numAdd);
-            }
+                InsertInstanceToMultiParm(paramData._unityIndex, first + oldCount, numPoints - oldCount);
             else
-            {
-                int numRemove = oldCount - numPoints;
-                HEU_ParameterData childParameter = _parameterList[parmIndex];
-                int instanceIndex = childParameter._parmInfo.instanceNum;
-                RemoveInstancesFromMultiParm(paramData._unityIndex, instanceIndex, numRemove);
-            }
+                RemoveInstancesFromMultiParm(paramData._unityIndex, first + numPoints, oldCount - numPoints);
 
             if (bRecookAsset) Recook();
 
@@ -2444,6 +2424,24 @@ namespace HoudiniEngineUnity
                 return false;
             }
 
+            // A same-size graph edit uses the normal upload path. Validate cached ramp
+            // ranges before any comparison or write; resizing uses fresh metadata below.
+            foreach (HEU_ParameterData ramp in _parameterList)
+            {
+                if (!ramp.IsRamp()) continue;
+                if (!HasValidRampLayout(ramp)) return RampFailure(ramp, -1, "validate cached layout");
+                for (int i = 0; i < ramp._childParameterIDs.Count; ++i)
+                {
+                    HEU_ParameterData child = GetParameter(ramp._childParameterIDs[i]);
+                    bool integer = child.IsInt();
+                    int offset = integer ? child._parmInfo.intValuesIndex : child._parmInfo.floatValuesIndex;
+                    int limit = integer ? Math.Min(nodeInfo.parmIntValueCount, _paramInts.Length)
+                                        : Math.Min(nodeInfo.parmFloatValueCount, _paramFloats.Length);
+                    if (child.ParmSize != (child.IsColor() ? 3 : 1) || offset < 0 || offset > limit - child.ParmSize)
+                        return RampFailure(ramp, i / 3, "validate " + child._name + " offset");
+                }
+            }
+
             // For each parameter, check changes and upload
             foreach (HEU_ParameterData parameterData in _parameterList)
             {
@@ -2460,7 +2458,7 @@ namespace HoudiniEngineUnity
                             if (!session.SetParamIntValues(_nodeID, ref parameterData._intValues, parameterData._parmInfo.intValuesIndex,
                                     parameterData.ParmSize))
                             {
-                                return false;
+                                return ReportUploadFailure(parameterData);
                             }
 
                             Array.Copy(parameterData._intValues, 0, _paramInts, parameterData._parmInfo.intValuesIndex, parameterData.ParmSize);
@@ -2478,7 +2476,7 @@ namespace HoudiniEngineUnity
                             if (!session.SetParamFloatValues(_nodeID, ref parameterData._floatValues, parameterData._parmInfo.floatValuesIndex,
                                     parameterData.ParmSize))
                             {
-                                return false;
+                                return ReportUploadFailure(parameterData);
                             }
 
                             Array.Copy(parameterData._floatValues, 0, _paramFloats, parameterData._parmInfo.floatValuesIndex, parameterData.ParmSize);
@@ -2550,7 +2548,7 @@ namespace HoudiniEngineUnity
                             if (!session.SetParamFloatValues(_nodeID, ref tempColor, parameterData._parmInfo.floatValuesIndex,
                                     parameterData.ParmSize))
                             {
-                                return false;
+                                return ReportUploadFailure(parameterData);
                             }
 
                             Array.Copy(_paramFloats, parameterData._parmInfo.floatValuesIndex, tempColor, 0, parameterData.ParmSize);
@@ -2609,7 +2607,13 @@ namespace HoudiniEngineUnity
         // Resolve fresh parameter IDs after insertion; cached IDs/indices can have shifted.
         private bool ReadCurrentParameterInfos(HEU_SessionBase session, out HAPI_ParmInfo[] infos)
         {
-            HAPI_NodeInfo nodeInfo = new HAPI_NodeInfo();
+            HAPI_NodeInfo node;
+            return ReadCurrentParameterInfos(session, out infos, out node);
+        }
+
+        private bool ReadCurrentParameterInfos(HEU_SessionBase session, out HAPI_ParmInfo[] infos, out HAPI_NodeInfo nodeInfo)
+        {
+            nodeInfo = new HAPI_NodeInfo();
             infos = null;
             if (!session.GetNodeInfo(_nodeID, ref nodeInfo)) return false;
             infos = new HAPI_ParmInfo[nodeInfo.parmCount];
@@ -2695,61 +2699,201 @@ namespace HoudiniEngineUnity
             }
         }
 
-        // Graph edits can replace many keys at once. Resize only at the tail so
-        // moving a surviving point can never be interpreted as a second deletion.
-        private bool ApplyRampSnapshot(HEU_SessionBase session, HEU_ParameterData ramp, HEU_ParameterModifier edit)
+        private bool ReportUploadFailure(HEU_ParameterData child)
         {
-            int target = edit._rampModes.Length;
-            int stride = ramp.IsColorRamp() ? 4 : 2;
-            int first = ramp._parmInfo.instanceStartOffset;
-            int count = ramp._parmInfo.instanceCount;
-            if (target < 1 || edit._rampValues == null || edit._rampValues.Length != target * stride
-                || Math.Abs(target - count) != edit.ModifierValue || !HasValidRampLayout(ramp)) return false;
+            HEU_ParameterData parent = GetParameterWithParmID(child.ParentID);
+            if (parent != null && parent.IsRamp())
+                return RampFailure(parent, child._parmInfo.instanceNum - parent._parmInfo.instanceStartOffset,
+                    "write " + child._name);
+            return false;
+        }
 
-            for (int i = count; i < target; ++i)
-                if (!session.InsertMultiparmInstance(_nodeID, ramp.ParmID, first + i)) return false;
-            for (int i = count - 1; i >= target; --i)
-                if (!session.RemoveMultiParmInstance(_nodeID, ramp.ParmID, first + i)) return false;
+        private bool RampFailure(HEU_ParameterData ramp, int row, string operation)
+        {
+            string point = row < 0 ? "" : ", point " + (row + 1);
+            HEU_Logger.LogWarningFormat("Ramp {0} ({1}){2}: {3} failed. Refreshing from Houdini on cook.",
+                ramp._labelName, ramp._name, point, operation);
+            RequiresRegeneration = true;
+            return false;
+        }
 
-            // Resolve the new rows once. Parameter storage offsets can move on resize.
+        // Resolve the live parent and every child before using any HAPI storage offsets.
+        private bool ReadRampFields(HEU_SessionBase session, HEU_ParameterData ramp, int count,
+            out HAPI_ParmInfo[] fields, out HAPI_NodeInfo node)
+        {
+            fields = null;
             HAPI_ParmInfo[] infos;
-            if (!ReadCurrentParameterInfos(session, out infos)) return false;
-            var fields = new HAPI_ParmInfo[target * 3];
-            var filled = new int[target];
+            if (!ReadCurrentParameterInfos(session, out infos, out node))
+                return RampFailure(ramp, -1, "read parameter layout");
+
+            int first = ramp._parmInfo.instanceStartOffset;
+            bool found = false;
+            fields = new HAPI_ParmInfo[count * 3];
+            var filled = new int[count];
             foreach (HAPI_ParmInfo field in infos)
             {
+                if (field.id == ramp.ParmID)
+                {
+                    found = field.rampType == ramp._parmInfo.rampType && field.instanceCount == count
+                        && field.instanceStartOffset == first && HEU_SessionManager.GetString(field.nameSH, session) == ramp._name;
+                }
                 if (field.parentId != ramp.ParmID) continue;
                 int row = field.instanceNum - first;
-                if (row < 0 || row >= target || filled[row] >= 3) return false;
+                if (row < 0 || row >= count || filled[row] >= 3)
+                    return RampFailure(ramp, row, "resolve child index");
                 fields[row * 3 + filled[row]++] = field;
             }
+            if (!found) return RampFailure(ramp, -1, "verify ramp identity and point count");
 
-            for (int i = 0; i < target; ++i)
+            int width = ramp.IsColorRamp() ? 3 : 1;
+            var floats = new HashSet<int>();
+            var ints = new HashSet<int>();
+            for (int i = 0; i < count; ++i)
             {
                 HAPI_ParmInfo position = fields[i * 3];
                 HAPI_ParmInfo value = fields[i * 3 + 1];
                 HAPI_ParmInfo mode = fields[i * 3 + 2];
                 if (filled[i] != 3 || position.type != HAPI_ParmType.HAPI_PARMTYPE_FLOAT || position.size != 1
-                    || value.type != (ramp.IsColorRamp() ? HAPI_ParmType.HAPI_PARMTYPE_COLOR : HAPI_ParmType.HAPI_PARMTYPE_FLOAT)
-                    || value.size != stride - 1 || mode.type != HAPI_ParmType.HAPI_PARMTYPE_INT || mode.size != 1
-                    || position.floatValuesIndex < 0 || value.floatValuesIndex < 0 || mode.intValuesIndex < 0)
-                    return false;
-            }
-
-            float[] time = new float[1];
-            float[] data = new float[stride - 1];
-            int[] interpolation = new int[1];
-            for (int i = 0; i < target; ++i)
-            {
-                time[0] = edit._rampValues[i * stride];
-                Array.Copy(edit._rampValues, i * stride + 1, data, 0, data.Length);
-                interpolation[0] = edit._rampModes[i];
-                if (!session.SetParamFloatValues(_nodeID, ref time, fields[i * 3].floatValuesIndex, 1)
-                    || !session.SetParamFloatValues(_nodeID, ref data, fields[i * 3 + 1].floatValuesIndex, data.Length)
-                    || !session.SetParamIntValues(_nodeID, ref interpolation, fields[i * 3 + 2].intValuesIndex, 1))
-                    return false;
+                    || position.floatValuesIndex < 0 || position.floatValuesIndex >= node.parmFloatValueCount
+                    || !floats.Add(position.floatValuesIndex))
+                    return RampFailure(ramp, i, "validate position");
+                if (value.type != (ramp.IsColorRamp() ? HAPI_ParmType.HAPI_PARMTYPE_COLOR : HAPI_ParmType.HAPI_PARMTYPE_FLOAT)
+                    || value.size != width || value.floatValuesIndex < 0 || value.floatValuesIndex > node.parmFloatValueCount - width)
+                    return RampFailure(ramp, i, "validate value");
+                for (int c = 0; c < width; ++c)
+                    if (!floats.Add(value.floatValuesIndex + c)) return RampFailure(ramp, i, "validate value offset");
+                if (mode.type != HAPI_ParmType.HAPI_PARMTYPE_INT || mode.size != 1
+                    || mode.intValuesIndex < 0 || mode.intValuesIndex >= node.parmIntValueCount || !ints.Add(mode.intValuesIndex))
+                    return RampFailure(ramp, i, "validate interpolation");
             }
             return true;
+        }
+
+        private bool WriteRampRows(HEU_SessionBase session, HEU_ParameterData ramp, HAPI_ParmInfo[] fields,
+            int start, float[] values, int[] modes)
+        {
+            int width = ramp.IsColorRamp() ? 3 : 1;
+            float[] time = new float[1];
+            float[] data = new float[width];
+            int[] interpolation = new int[1];
+            for (int i = 0; i < values.Length / (width + 1); ++i)
+            {
+                int row = start + i;
+                int offset = i * (width + 1);
+                time[0] = values[offset];
+                Array.Copy(values, offset + 1, data, 0, width);
+                if (!session.SetParamFloatValues(_nodeID, ref time, fields[row * 3].floatValuesIndex, 1))
+                    return RampFailure(ramp, row, "write position");
+                if (!session.SetParamFloatValues(_nodeID, ref data, fields[row * 3 + 1].floatValuesIndex, width))
+                    return RampFailure(ramp, row, "write value");
+                if (modes == null) continue; // Float + uses Houdini's default interpolation.
+                interpolation[0] = modes[i];
+                if (!session.SetParamIntValues(_nodeID, ref interpolation, fields[row * 3 + 2].intValuesIndex, 1))
+                    return RampFailure(ramp, row, "write interpolation");
+            }
+            return true;
+        }
+
+        private bool ApplyRampEdit(HEU_SessionBase session, HEU_ParameterData ramp, HEU_ParameterModifier edit, ref int count)
+        {
+            int first = ramp._parmInfo.instanceStartOffset;
+            int row = edit.InstanceIndex - first;
+            bool insert = edit._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT;
+            bool clear = edit._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR;
+            int amount = clear ? count - 1 : edit.ModifierValue;
+            if (clear) row = 1;
+            if (clear && count <= 1) return true;
+            if ((!insert && !clear && edit._action != HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE)
+                || row < 0 || row > count || amount <= 0 || (insert ? amount > int.MaxValue / 4 - count
+                    : amount >= count || amount > count - row))
+                return RampFailure(ramp, row, "validate " + edit._action);
+
+            int target = insert ? count + amount : count - amount;
+            int stride = ramp.IsColorRamp() ? 4 : 2;
+            float[] values = edit._rampValues;
+            int[] modes = edit._rampModes;
+            if (modes != null && modes.Length == 0) modes = null;
+            bool write = values != null && values.Length > 0;
+            bool single = insert && amount == 1 && write && values.Length == stride;
+            if ((write && !single && (values.Length != target * stride || modes == null || modes.Length != target))
+                || (single && modes != null && modes.Length != 1) || (!write && modes != null))
+                return RampFailure(ramp, row, "validate point data");
+            if (write && !single && row != Math.Min(count, target))
+                return RampFailure(ramp, row, "validate snapshot resize index");
+            if (write)
+                for (int i = 0; i < values.Length; ++i)
+                    if (float.IsNaN(values[i]) || float.IsInfinity(values[i]))
+                        return RampFailure(ramp, single ? row : i / stride, "validate finite values");
+
+            HAPI_ParmInfo[] fields;
+            HAPI_NodeInfo node;
+            if (!ReadRampFields(session, ramp, count, out fields, out node)) return false;
+
+            // Only edits that overwrite or remove existing rows need a recovery copy.
+            // Read live values, not the Inspector's possibly edited preview.
+            float[] saved = null;
+            int[] savedModes = null;
+            if (count > 0 && ((!insert && amount > 1) || (write && !single)))
+            {
+                float[] floats = new float[node.parmFloatValueCount];
+                int[] ints = new int[node.parmIntValueCount];
+                if (!HEU_GeneralUtility.GetArray1Arg(_nodeID, session.GetParamFloatValues, floats, 0, floats.Length)
+                    || !HEU_GeneralUtility.GetArray1Arg(_nodeID, session.GetParamIntValues, ints, 0, ints.Length))
+                    return RampFailure(ramp, row, "read original points");
+                saved = new float[count * stride];
+                savedModes = new int[count];
+                for (int i = 0; i < count; ++i)
+                {
+                    saved[i * stride] = floats[fields[i * 3].floatValuesIndex];
+                    Array.Copy(floats, fields[i * 3 + 1].floatValuesIndex, saved, i * stride + 1, stride - 1);
+                    savedModes[i] = ints[fields[i * 3 + 2].intValuesIndex];
+                }
+            }
+
+            int original = count;
+            bool complete = false;
+            try
+            {
+                for (int i = 0; i < amount; ++i)
+                {
+                    // Insert forward, remove in reverse. Surviving rows keep their indices.
+                    int point = row + (insert ? i : amount - 1 - i);
+                    if (insert ? !session.InsertMultiparmInstance(_nodeID, ramp.ParmID, first + point)
+                               : !session.RemoveMultiParmInstance(_nodeID, ramp.ParmID, first + point))
+                        return RampFailure(ramp, point, insert ? "insert" : "remove");
+                    count += insert ? 1 : -1;
+                }
+                if (write && (!ReadRampFields(session, ramp, target, out fields, out node)
+                    || !WriteRampRows(session, ramp, fields, single ? row : 0, values, modes))) return false;
+                complete = true;
+                return true;
+            }
+            finally
+            {
+                if (!complete && count != original)
+                {
+                    // HAPI has no transaction here. Undo only this ramp's changed rows.
+                    bool restored = true;
+                    while (count != original)
+                    {
+                        // Houdini refuses to remove the last remaining point.
+                        if (insert && count <= 1)
+                        {
+                            restored = false;
+                            break;
+                        }
+                        int point = insert ? row + count - original - 1 : row + amount - (original - count);
+                        restored = insert ? session.RemoveMultiParmInstance(_nodeID, ramp.ParmID, first + point)
+                                          : session.InsertMultiparmInstance(_nodeID, ramp.ParmID, first + point);
+                        if (!restored) break;
+                        count += insert ? -1 : 1;
+                    }
+                    if (restored && saved != null)
+                        restored = ReadRampFields(session, ramp, original, out fields, out node)
+                            && WriteRampRows(session, ramp, fields, 0, saved, savedModes);
+                    if (!restored) RampFailure(ramp, row, "restore original points; inspect the recooked ramp");
+                }
+            }
         }
 
         /// <summary>
@@ -2765,6 +2909,7 @@ namespace HoudiniEngineUnity
 
             // HAPI metadata is refreshed after the cook, not between queued removals.
             var rampCounts = new Dictionary<int, int>();
+            var failedRamps = new HashSet<int>();
             foreach (HEU_ParameterModifier paramModifier in _parameterModifiers)
             {
                 //HEU_Logger.LogFormat("Processing modifier {0}", paramModifier._action);
@@ -2772,32 +2917,36 @@ namespace HoudiniEngineUnity
                 HEU_ParameterData parameter = GetParameter(paramModifier.ParameterIndex);
                 if (parameter == null)
                 {
-                    // Possibly removed already? Don't believe need to flag a warning here.
+                    HEU_Logger.LogWarningFormat("Cannot apply {0}: missing parameter at index {1}.",
+                        paramModifier._action, paramModifier.ParameterIndex);
+                    RequiresRegeneration = true;
                     continue;
                 }
 
-                if (parameter.IsRamp() && paramModifier._rampModes != null && paramModifier._rampModes.Length > 0)
+                if (!parameter.IsRamp() && paramModifier._rampValues != null && paramModifier._rampValues.Length > 0)
+                {
+                    RampFailure(parameter, -1, "verify stale ramp target");
+                    continue;
+                }
+                if (parameter.IsRamp())
                 {
                     RequiresRegeneration = true;
-                    if (!ApplyRampSnapshot(session, parameter, paramModifier))
-                    {
-                        HEU_Logger.LogWarningFormat("Could not finish updating ramp {0}. Check the rows after recook.", parameter._labelName);
-                        break;
-                    }
-                    rampCounts[parameter.ParmID] = paramModifier._rampModes.Length;
+                    if (failedRamps.Contains(parameter.ParmID)) continue;
+                    int count;
+                    if (!rampCounts.TryGetValue(parameter.ParmID, out count))
+                        count = parameter._parmInfo.instanceCount;
+                    if (!ApplyRampEdit(session, parameter, paramModifier, ref count))
+                        failedRamps.Add(parameter.ParmID);
+                    else
+                        rampCounts[parameter.ParmID] = count;
                     continue;
                 }
-
-                bool isRamp = parameter.IsRamp();
-                int count;
-                if (!isRamp || !rampCounts.TryGetValue(parameter.ParmID, out count))
-                    count = parameter._parmInfo.instanceCount;
 
                 if (paramModifier._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR)
                 {
                     // Remove backwards using the HDA's first instance number (often 0 or 1).
                     int firstIndex = parameter._parmInfo.instanceStartOffset;
-                    for (int i = count - 1; i >= (isRamp ? 1 : 0); --i)
+                    for (int i = parameter._parmInfo.instanceCount - 1; i >= 0; --i)
                     {
                         int lastIndex = firstIndex + i;
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, lastIndex))
@@ -2805,7 +2954,6 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to clear instances from MultiParm {0}", parameter._labelName);
                             break;
                         }
-                        if (isRamp) rampCounts[parameter.ParmID] = --count;
                     }
 
                     RequiresRegeneration = true;
@@ -2830,7 +2978,6 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to insert instance at {0} for MultiParm {1}", insertIndex, parameter._labelName);
                             break;
                         }
-                        if (isRamp) rampCounts[parameter.ParmID] = ++count;
                     }
 
                     RequiresRegeneration = true;
@@ -2842,7 +2989,6 @@ namespace HoudiniEngineUnity
                     // paramModifier._instanceIndex is the starting index to remove from
                     for (int i = 0; i < paramModifier.ModifierValue; ++i)
                     {
-                        if (isRamp && count <= 1) break;
                         int removeIndex = paramModifier.InstanceIndex;
                         //HEU_Logger.Log("REMOVING instance index " + removeIndex);
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, removeIndex))
@@ -2850,7 +2996,6 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to remove instance at {0} for MultiParm {1}", removeIndex, parameter._labelName);
                             break;
                         }
-                        if (isRamp) rampCounts[parameter.ParmID] = --count;
                     }
 
                     RequiresRegeneration = true;
