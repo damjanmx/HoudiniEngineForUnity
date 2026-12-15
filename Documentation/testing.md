@@ -22,6 +22,11 @@
 - [ ] Give two rows the same position numerically. If Houdini retains them, both must remain editable; separate the positions and recook to restore the graph. Check that + between identical positions does not insert a duplicate.
 - [ ] Cross two keys, try deleting the entire curve and repeat edits without closing the popup. Check the final point survives, no stale preview warning appears and the Console reports no failed writes.
 
+## Ramp editor focus — Unity verification pending
+
+- [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.
+- [ ] Try an HDA with an editable scene curve. Click the Scene view and check its keyboard tools and projection direction. With the Scene tab closed, selecting an HDA should not open a Scene tab.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

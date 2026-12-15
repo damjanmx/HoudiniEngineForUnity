@@ -161,12 +161,6 @@ namespace HoudiniEngineUnity
             HEU_Curve.PreferredNextInteractionMode = HEU_Curve.Interaction.VIEW;
             SwitchToMode(setInteraction);
 
-            // Moves focus to the Scene window, which we need for keyboard input at start
-            if (SceneView.currentDrawingSceneView != null)
-            {
-                SceneView.currentDrawingSceneView.Focus();
-            }
-
             // Callback will be used to disable this tool and reset state
             Selection.selectionChanged += SelectionChangedCallback;
 

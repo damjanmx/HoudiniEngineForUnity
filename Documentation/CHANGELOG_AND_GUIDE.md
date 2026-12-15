@@ -29,6 +29,10 @@ Validate point counts, child references, row numbering, field types and scalar a
 
 Float and color graph edits use the complete set of keys. When the count changes, the plugin adjusts the end of the list and writes the edited rows using refreshed Houdini parameter offsets. A moved key no longer determines how many points are deleted. If Unity cannot display all stored positions, edit the numeric rows and recook. The + button skips an occupied midpoint.
 
+### Ramp editor focus
+
+Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.
+
 ### Instance cleanup on recook
 
 Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.
