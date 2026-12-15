@@ -82,7 +82,6 @@ namespace HoudiniEngineUnity
         public Color _color;
         public Gradient _gradient;
         public AnimationCurve _animCurve;
-        [HideInInspector] public bool _rampHasOmittedKeys;
 
         // Choices
         public GUIContent[] _choiceLabels;
