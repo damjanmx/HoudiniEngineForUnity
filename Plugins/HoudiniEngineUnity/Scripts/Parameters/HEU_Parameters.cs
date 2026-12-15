@@ -2348,6 +2348,7 @@ namespace HoudiniEngineUnity
 
                 // First create the animation curve and set point positions and values
                 rampParameter._animCurve = new AnimationCurve();
+                rampParameter._rampHasOmittedKeys = false;
                 for (int pt = 0; pt < numPts; ++pt)
                 {
                     HEU_ParameterData posParamData = GetParameter(rampParameter._childParameterIDs[pt * 3 + 0]);
@@ -2365,7 +2366,11 @@ namespace HoudiniEngineUnity
                         if (indexAdded >= 0)
                         {
                             HEU_ParameterData interpParamData = GetParameter(rampParameter._childParameterIDs[pt * 3 + 2]);
-                            interpolationValues.Add(interpParamData._intValues[0]);
+                            interpolationValues.Insert(indexAdded, interpParamData._intValues[0]);
+                        }
+                        else
+                        {
+                            rampParameter._rampHasOmittedKeys = true;
                         }
                     }
                 }
@@ -2560,7 +2565,7 @@ namespace HoudiniEngineUnity
         }
 
         // Resolve fresh parameter IDs after insertion; cached IDs/indices can have shifted.
-        private bool ReadAssetDropParameters(HEU_SessionBase session, out HAPI_ParmInfo[] infos)
+        private bool ReadCurrentParameterInfos(HEU_SessionBase session, out HAPI_ParmInfo[] infos)
         {
             HAPI_NodeInfo nodeInfo = new HAPI_NodeInfo();
             infos = null;
@@ -2623,7 +2628,7 @@ namespace HoudiniEngineUnity
                     ++inserted;
                     HAPI_ParmInfo[] infos;
                     int fieldID;
-                    if (!ReadAssetDropParameters(session, out infos)
+                    if (!ReadCurrentParameterInfos(session, out infos)
                         || !FindAssetDropField(session, infos, parameter._parmInfo.id, index, out fieldID)
                         || !session.SetParamStringValue(_nodeID, modifier.AssetPaths[i], fieldID, 0)) return;
                 }
@@ -2659,6 +2664,12 @@ namespace HoudiniEngineUnity
                 return;
             }
 
+            // Structural edits invalidate HAPI value offsets. Resolve the actual child
+            // fields once after each float ramp resize, before writing any point data.
+            Dictionary<int, int> rampFloats = new Dictionary<int, int>();
+            Dictionary<int, int> rampInts = new Dictionary<int, int>();
+            int mappedRamp = -1;
+            int failedRamp = -1;
             foreach (HEU_ParameterModifier paramModifier in _parameterModifiers)
             {
                 //HEU_Logger.LogFormat("Processing modifier {0}", paramModifier._action);
@@ -2669,6 +2680,58 @@ namespace HoudiniEngineUnity
                     // Possibly removed already? Don't believe need to flag a warning here.
                     continue;
                 }
+
+                if (parameter._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_FLOAT)
+                {
+                    if (failedRamp == parameter._parmInfo.id) continue;
+                    bool isFloat = paramModifier._action == HEU_ParameterModifier.ModifierAction.SET_FLOAT;
+                    if (isFloat || paramModifier._action == HEU_ParameterModifier.ModifierAction.SET_INT)
+                    {
+                        if (mappedRamp != parameter._parmInfo.id)
+                        {
+                            rampFloats.Clear();
+                            rampInts.Clear();
+                            HAPI_ParmInfo[] fields;
+                            if (ReadCurrentParameterInfos(session, out fields))
+                            {
+                                foreach (HAPI_ParmInfo field in fields)
+                                {
+                                    if (field.parentId != parameter._parmInfo.id || field.size != 1) continue;
+                                    int point = field.instanceNum - parameter._parmInfo.instanceStartOffset;
+                                    if (point < 0) continue;
+                                    if (field.type == HAPI_ParmType.HAPI_PARMTYPE_FLOAT && field.floatValuesIndex >= 0
+                                        && (field.childIndex == 0 || field.childIndex == 1))
+                                        rampFloats[2 * point + field.childIndex] = field.floatValuesIndex;
+                                    else if (field.type == HAPI_ParmType.HAPI_PARMTYPE_INT && field.childIndex == 2 && field.intValuesIndex >= 0)
+                                        rampInts[point + 1] = field.intValuesIndex;
+                                }
+                            }
+                            mappedRamp = parameter._parmInfo.id;
+                        }
+
+                        int offset;
+                        bool written = false;
+                        if (isFloat && rampFloats.TryGetValue(paramModifier.InstanceIndex, out offset))
+                        {
+                            float[] value = { paramModifier.FloatValue };
+                            written = session.SetParamFloatValues(_nodeID, ref value, offset, 1);
+                        }
+                        else if (!isFloat && rampInts.TryGetValue(paramModifier.InstanceIndex, out offset))
+                        {
+                            int[] value = { paramModifier.IntValue };
+                            written = session.SetParamIntValues(_nodeID, ref value, offset, 1);
+                        }
+                        if (!written)
+                        {
+                            failedRamp = parameter._parmInfo.id;
+                            HEU_Logger.LogWarningFormat("Ramp {0}: failed to write {1} slot {2} after resizing. Check the points after recooking.",
+                                parameter._name, paramModifier._action, paramModifier.InstanceIndex);
+                        }
+                        RequiresRegeneration = true;
+                        continue;
+                    }
+                }
+                mappedRamp = -1;
 
                 if (paramModifier._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR)
                 {
@@ -2703,6 +2766,7 @@ namespace HoudiniEngineUnity
                         //HEU_Logger.Log("INSERTING instance index " + insertIndex);
                         if (!session.InsertMultiparmInstance(_nodeID, parameter._parmInfo.id, insertIndex))
                         {
+                            failedRamp = parameter._parmInfo.id;
                             HEU_Logger.LogWarningFormat("Unable to insert instance at {0} for MultiParm {1}", insertIndex, parameter._labelName);
                             break;
                         }
@@ -2721,6 +2785,7 @@ namespace HoudiniEngineUnity
                         //HEU_Logger.Log("REMOVING instance index " + removeIndex);
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, removeIndex))
                         {
+                            failedRamp = parameter._parmInfo.id;
                             HEU_Logger.LogWarningFormat("Unable to remove instance at {0} for MultiParm {1}", removeIndex, parameter._labelName);
                             break;
                         }

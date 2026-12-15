@@ -1,5 +1,14 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Ramp editing regression — Unity verification pending
+
+- [ ] Start with three distinct positions (0, 0.17, 1). Add a fourth key in the graph between 0.17 and 1. Confirm four rows after cook, no overlap warning, and a responsive graph. Delete that key in the graph and check all three original rows survive. Repeat without closing the curve editor.
+- [ ] On Decoration Distribution, repeatedly move keys across one another and edit Position, Value and Interpolation. Confirm geometry still updates after each release, including with Cook On Mouse Up enabled and disabled.
+- [ ] Insert and remove first, middle and last points with + and x. Add a point to a single point at position 0. Check for layout errors, stale controls and failed writes.
+- [ ] Paste a curve with several more keys, then fewer and moved keys. Verify positions, values and interpolation after recook. Check a second ramp and unrelated parameters stay unchanged.
+- [ ] Give two points the same position. If Unity drops a graph key, verify both rows remain editable. Separate them, recook, and confirm graph editing resumes.
+- [ ] Test a color gradient alongside the float ramp. Check idle repaints, mode changes, row buttons and edits to subsequent controls. Save and reopen the scene.
+
 ## 22.0.508 upgrade checks — pending
 
 - [ ] Check a named input such as Select Collision Objects in both Unity themes. Only the heading should be bold, larger and higher contrast. Verify the title fits and the input controls retain their original styling. Check the strip spans the panel and the text has room on all sides in a narrow Inspector.
