@@ -133,6 +133,26 @@ namespace HoudiniEngineUnity
             }
         }
 
+        private static GUIStyle _inputHeadingStyle;
+        private static bool _inputHeadingProSkin;
+
+        private static GUIStyle InputHeadingStyle
+        {
+            get
+            {
+                bool dark = EditorGUIUtility.isProSkin;
+                if (_inputHeadingStyle == null || _inputHeadingProSkin != dark)
+                {
+                    _inputHeadingProSkin = dark;
+                    GUIStyle label = EditorStyles.label;
+                    _inputHeadingStyle = new GUIStyle(label);
+                    _inputHeadingStyle.fontSize = (label.fontSize > 0 ? label.fontSize : 12) + 2;
+                    _inputHeadingStyle.normal.textColor = dark ? Color.white : new Color(0.08f, 0.08f, 0.08f);
+                }
+                return _inputHeadingStyle;
+            }
+        }
+
         /// <summary>
         /// Draw the UI for the given input node
         /// </summary>
@@ -161,7 +181,7 @@ The UNITY_MESH type can accept any GameObject (Including Terrain, HEU_BoundingVo
             string labelName = inputNode.LabelName;
             if (!string.IsNullOrEmpty(labelName))
             {
-                EditorGUILayout.LabelField(labelName);
+                EditorGUILayout.LabelField(labelName, InputHeadingStyle);
             }
 
             EditorGUI.indentLevel++;

@@ -88,6 +88,8 @@ Updating a Project prefab now saves its resources and prefab, then forces a sync
 
 ## Input defaults
 
+Input node headings use larger text with higher contrast: white in the dark theme and near-black in the light theme.
+
 Input Nodes start with one slot. New **Instance Inputs** override lists start empty; generated instances use their HDA source until an override is added manually. Existing saved overrides are preserved. See [input defaults](Documentation/INPUT_DEFAULT_SLOT_README.md).
 
 ## Changed defaults

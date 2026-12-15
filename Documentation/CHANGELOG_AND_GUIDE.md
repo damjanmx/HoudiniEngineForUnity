@@ -13,6 +13,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Input node headings — 15 December 2026
+
+Increased the input title size by two points and adjusted its color for both Unity themes.
+
 ### Multiparm Clear — 15 December 2026
 
 Clear and setting the count to zero now remove rows from last to first using the HDA’s starting index. This fixes zero-based lists that could retain prefab entries.

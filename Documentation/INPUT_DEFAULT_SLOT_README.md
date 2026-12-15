@@ -1,5 +1,7 @@
 # Default input slot
 
+Input node headings use larger text with higher contrast: white in the dark theme and near-black in the light theme.
+
 Newly created HDA inputs start with one empty object slot, so an object can be assigned immediately without clicking **Add Slot**.
 
 - Applies to inputs created through the shared input-node setup, including geometry inputs and node-input parameters.
