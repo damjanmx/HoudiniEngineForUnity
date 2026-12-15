@@ -181,7 +181,17 @@ The UNITY_MESH type can accept any GameObject (Including Terrain, HEU_BoundingVo
             string labelName = inputNode.LabelName;
             if (!string.IsNullOrEmpty(labelName))
             {
-                EditorGUILayout.LabelField(labelName, InputHeadingStyle);
+                GUIStyle headingStyle = InputHeadingStyle;
+                float titleHeight = Mathf.Max(EditorGUIUtility.singleLineHeight, headingStyle.lineHeight);
+                Rect header = EditorGUILayout.GetControlRect(false, titleHeight + 8f, GUILayout.ExpandWidth(true));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    byte gray = EditorGUIUtility.isProSkin ? (byte)80 : (byte)189;
+                    EditorGUI.DrawRect(header, new Color32(gray, gray, gray, 255));
+                }
+
+                Rect title = new Rect(header.x + 8f, header.y + 4f, Mathf.Max(0f, header.width - 16f), titleHeight);
+                GUI.Label(title, labelName, headingStyle);
             }
 
             EditorGUI.indentLevel++;

@@ -2,7 +2,7 @@
 
 ## 22.0.508 upgrade checks — pending
 
-- [ ] Check a named input such as Select Collision Objects in both Unity themes. Only the heading should be larger and higher contrast. Verify the title fits and the input controls retain their original styling.
+- [ ] Check a named input such as Select Collision Objects in both Unity themes. Only the heading should be larger and higher contrast. Verify the title fits and the input controls retain their original styling. Check the strip spans the panel and the text has room on all sides in a narrow Inspector.
 
 Run in a project copy with the matching 508 runtime. Record Unity version, Console output and results. The earlier 466 results do not certify this build.
 
