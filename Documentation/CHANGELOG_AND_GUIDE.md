@@ -21,6 +21,10 @@ The color ramp updates from the gradient editor only on a reported change. Both 
 
 Use Add First Point on an empty ramp. With one point, + copies its value or color halfway toward the farther endpoint. The gradient editor appears once there are two color points.
 
+### Ramp 03 — Ramp layout validation
+
+Validate point counts, child references, row numbering, field types and scalar arrays before constructing the preview and UI. An incomplete ramp displays a warning instead of exposing partial controls. The check does not compare Unity graph key counts to Houdini row counts.
+
 ### Instance cleanup on recook
 
 Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.

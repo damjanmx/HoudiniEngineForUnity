@@ -610,78 +610,29 @@ namespace HoudiniEngineUnity
         {
             HEU_ParameterUICache paramUICache = null;
 
-            if (parameterData._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_COLOR)
+            if (parameterData.IsRamp())
             {
                 paramUICache = new HEU_ParameterUICache(_parameters);
                 paramUICache._parameterData = parameterData;
-                paramUICache._childrenCache = new List<HEU_ParameterUICache>();
+                if (!_parameters.HasValidRampLayout(parameterData)) return paramUICache;
 
                 paramUICache._primaryValue.SetValue(parameterData._childParameterIDs);
+                if (parameterData.IsColorRamp())
+                    paramUICache._secondaryValue.SetValue(parameterData._gradient, grad => parameterData._gradient = grad);
+                else
+                    paramUICache._secondaryValue.SetValue(parameterData._animCurve, curve => parameterData._animCurve = curve);
 
-                paramUICache._secondaryValue.SetValue(parameterData._gradient,
-                    (grad) => parameterData._gradient = grad);
-
-                // For ramps, the number of instances is the number of points in the ramp
-                // Each point can then have a number of parameters.
-                int numPoints = parameterData._parmInfo.instanceCount;
-                int numParamsPerPoint = parameterData._parmInfo.instanceLength;
-                int childIndex = 0;
-
-                for (int pointIndex = 0; pointIndex < numPoints; ++pointIndex)
+                // Publish only a complete set of rows; partial caches shift subsequent indices.
+                var rows = new List<HEU_ParameterUICache>(parameterData._childParameterIDs.Count);
+                foreach (int id in parameterData._childParameterIDs)
                 {
-                    for (int paramIndex = 0; paramIndex < numParamsPerPoint; ++paramIndex)
-                    {
-                        int childIndexValue = paramUICache._primaryValue.ListIntValue[childIndex];
-
-                        HEU_ParameterUICache newChildParamUI = ProcessParamUICache(childIndexValue);
-                        if (newChildParamUI != null)
-                        {
-                            paramUICache._childrenCache.Add(newChildParamUI);
-
-                            newChildParamUI._paramIndexForInstance =
-                                newChildParamUI._parameterData._parmInfo.childIndex;
-
-                            // Using instance index to store the int param index
-                            newChildParamUI._instanceIndex = newChildParamUI._parameterData._parmInfo.instanceNum;
-                        }
-
-                        childIndex++;
-                    }
+                    HEU_ParameterUICache child = ProcessParamUICache(id);
+                    if (child == null) return paramUICache;
+                    child._paramIndexForInstance = rows.Count % 3;
+                    child._instanceIndex = child._parameterData._parmInfo.instanceNum;
+                    rows.Add(child);
                 }
-            }
-            else if (parameterData._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_FLOAT)
-            {
-                paramUICache = new HEU_ParameterUICache(_parameters);
-                paramUICache._parameterData = parameterData;
-                paramUICache._primaryValue.SetValue(parameterData._childParameterIDs);
-                paramUICache._secondaryValue.SetValue(parameterData._animCurve,
-                    (animCurve) => parameterData._animCurve = animCurve);
-                paramUICache._childrenCache = new List<HEU_ParameterUICache>();
-
-                int numPoints = parameterData._parmInfo.instanceCount;
-                int numParamsPerPoint = parameterData._parmInfo.instanceLength;
-                int childIndex = 0;
-
-                for (int pointIndex = 0; pointIndex < numPoints; ++pointIndex)
-                {
-                    for (int paramIndex = 0; paramIndex < numParamsPerPoint; ++paramIndex)
-                    {
-                        int childParameterIndex = paramUICache._primaryValue.ListIntValue[childIndex];
-                        HEU_ParameterUICache newChildParamUI = ProcessParamUICache(childParameterIndex);
-                        if (newChildParamUI != null)
-                        {
-                            paramUICache._childrenCache.Add(newChildParamUI);
-
-                            newChildParamUI._paramIndexForInstance =
-                                newChildParamUI._parameterData._parmInfo.childIndex;
-
-                            // Using instance index to store the int param index
-                            newChildParamUI._instanceIndex = newChildParamUI._parameterData._parmInfo.instanceNum;
-                        }
-
-                        childIndex++;
-                    }
-                }
+                paramUICache._childrenCache = rows;
             }
             else
             {
@@ -1409,6 +1360,15 @@ namespace HoudiniEngineUnity
             // Multiparams are drawn in its own section. Not doing foldout for it.
 
             HEU_ParameterData parameterData = paramUICache._parameterData;
+
+            if (parameterData.IsRamp() && (paramUICache._childrenCache == null
+                || paramUICache._childrenCache.Count != 3L * parameterData._parmInfo.instanceCount
+                || (parameterData.IsColorRamp() ? parameterData._gradient == null : parameterData._animCurve == null)))
+            {
+                EditorGUILayout.HelpBox(parameterData._labelName + ": Incomplete ramp data. Recook to refresh this ramp.",
+                    MessageType.Warning);
+                return;
+            }
 
             if (parameterData.IsRamp() && parameterData._parmInfo.instanceCount == 0)
             {

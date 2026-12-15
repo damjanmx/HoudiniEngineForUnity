@@ -10,6 +10,11 @@
 - [ ] On both ramp types, remove all points and click Add First Point. Verify one editable row after cook. Test zero- and one-based instance numbering where available.
 - [ ] Set the lone point to 0, 0.5 and 1 in separate trials. Press +. Expect a matching value/color at 0.5, 0.75 and 0.5 respectively. Verify the gradient appears with two rows and hides with one.
 
+## Ramp 03 — Ramp layout validation
+
+- [ ] Load, duplicate, save and reopen an HDA containing float and color ramps plus an ordinary multiparm. Verify all rows appear, including after recook and rebuild. Insert a middle key; no incomplete-data warning should appear for a normal edit.
+- [ ] With a debugger on a disposable HDA, remove a child ID or substitute an invalid index before ramp setup. Confirm only the affected ramp shows a warning, unrelated controls work, and a fresh valid cook restores editing.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

@@ -42,6 +42,10 @@ s@unity_path = "environment/props/sphere_01";
 
 Primitives sharing a path form the same mesh output. Give different paths to objects that need different object-level properties. Shared parent paths are reused within the same output part.
 
+## Ramp Inspector
+
+Float and color ramps support Add First Point when empty. With one point, + copies its value or color to a distinct position. Use the numeric row for a single color point; the gradient editor appears with two points. Incomplete ramp data displays a recook prompt. See the [ramp checks](Documentation/testing.md) for Unity verification.
+
 ## Instance cleanup on recook
 
 Recooking replaces tracked prefab copies and generated groups even when instance names or paths change. No new attributes are required. If an older plugin already left untracked duplicates, rebuild once before testing.

@@ -2285,8 +2285,46 @@ namespace HoudiniEngineUnity
             return true;
         }
 
+        // Both the graph builder and the Inspector consume position/value/mode triples.
+        // Validate Houdini rows, not the Unity key count, which can change during editing.
+        internal bool HasValidRampLayout(HEU_ParameterData ramp)
+        {
+            int count = ramp._parmInfo.instanceCount;
+            List<int> ids = ramp._childParameterIDs;
+            if (count < 0 || ids == null || ids.Count != 3L * count) return false;
+            if (count == 0) return true;
+            if (ramp._parmInfo.instanceLength != 3) return false;
+
+            for (int i = 0; i < ids.Count; ++i)
+            {
+                HEU_ParameterData child = GetParameter(ids[i]);
+                if (child == null || child.ParentID != ramp.ParmID
+                    || child._parmInfo.instanceNum != ramp._parmInfo.instanceStartOffset + i / 3)
+                    return false;
+
+                if (i % 3 == 2)
+                {
+                    if (!child.IsInt() || child._intValues == null || child._intValues.Length != 1)
+                        return false;
+                }
+                else if (i % 3 == 1 && ramp.IsColorRamp())
+                {
+                    if (!child.IsColor()) return false;
+                }
+                else if (!child.IsFloat() || child._floatValues == null || child._floatValues.Length != 1)
+                    return false;
+            }
+            return true;
+        }
+
         private void SetupRampParameter(HEU_ParameterData rampParameter)
         {
+            if (!HasValidRampLayout(rampParameter))
+            {
+                HEU_Logger.LogWarningFormat("Incomplete ramp data for {0}. Skipping preview until recook.", rampParameter._labelName);
+                return;
+            }
+
             if (rampParameter._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_COLOR)
             {
                 // Get all children that are points, and use their info to set the gradient color keys
