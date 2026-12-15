@@ -618,10 +618,6 @@ namespace HoudiniEngineUnity
 
                 paramUICache._primaryValue.SetValue(parameterData._childParameterIDs);
 
-                Debug.Assert(
-                    paramUICache._primaryValue.ListIntValue != null &&
-                    paramUICache._primaryValue.ListIntValue.Count > 0, "Multiparams should have at least 1 child");
-
                 paramUICache._secondaryValue.SetValue(parameterData._gradient,
                     (grad) => parameterData._gradient = grad);
 
@@ -1414,6 +1410,20 @@ namespace HoudiniEngineUnity
 
             HEU_ParameterData parameterData = paramUICache._parameterData;
 
+            if (parameterData.IsRamp() && parameterData._parmInfo.instanceCount == 0)
+            {
+                using (new GUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(new GUIContent(parameterData._labelName, GetFormattedTooltip(parameterData)));
+                    if (GUILayout.Button("Add First Point"))
+                    {
+                        AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                            parameterData._unityIndex, parameterData._parmInfo.instanceStartOffset, 1);
+                    }
+                }
+                return;
+            }
+
             if (parameterData._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_COLOR)
             {
                 DrawColorRampParamUICache(paramUICache);
@@ -1592,10 +1602,6 @@ namespace HoudiniEngineUnity
             //	Color		: color value
             //	Interpolation: current point interpolation
 
-            List<int> childParameterIDs = paramUICache._primaryValue.ListIntValue;
-            Debug.Assert(childParameterIDs != null && childParameterIDs.Count > 0,
-                "Multiparams should have at least 1 child");
-
             HEU_ParameterData parameterData = paramUICache._parameterData;
 
             // For ramps, the number of instances is the number of points in the ramp
@@ -1618,11 +1624,15 @@ namespace HoudiniEngineUnity
 
                 GradientMode previousGradientMode = parameterData._gradient.mode;
 #if UNITY_2018_3_OR_NEWER
-                EditorGUI.BeginChangeCheck();
-                paramUICache._secondaryValue.GradientValue =
-                    EditorGUILayout.GradientField(paramUICache._secondaryValue.GradientValue, GUILayout.Height(40));
-                bool gradientChanged = EditorGUI.EndChangeCheck();
-                EditorGUILayout.LabelField(rampInterpolationInfo, GUILayout.Height(50));
+                bool gradientChanged = false;
+                if (parameterData._parmInfo.instanceCount >= 2)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    paramUICache._secondaryValue.GradientValue =
+                        EditorGUILayout.GradientField(paramUICache._secondaryValue.GradientValue, GUILayout.Height(40));
+                    gradientChanged = EditorGUI.EndChangeCheck();
+                    EditorGUILayout.LabelField(rampInterpolationInfo, GUILayout.Height(50));
+                }
                 if (gradientChanged)
                 {
                     Gradient gradient = parameterData._gradient;
@@ -1675,7 +1685,15 @@ namespace HoudiniEngineUnity
 
                                 // Get the 2 points that neighbour the new point and use half their values for the new point
                                 int pointIndex = childIndex / numParamsPerPoint;
-                                if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
+                                if (parameterData._parmInfo.instanceCount == 1)
+                                {
+                                    GetColorRampPointData(paramUICache, 0, ref curPos, ref curVal, ref interp);
+                                    // Use the midpoint toward the farther endpoint, keeping the same value.
+                                    nextPos = curPos <= 0.5f ? 1f : 0f;
+                                    nextVal = curVal;
+                                    if (nextPos < curPos) newPointInstanceIndex--;
+                                }
+                                else if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
                                 {
                                     GetColorRampPointData(paramUICache, pointIndex, ref curPos, ref curVal, ref interp);
                                     GetColorRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal,
@@ -1823,7 +1841,15 @@ namespace HoudiniEngineUnity
 
                                 // Get the 2 points that neighbour the new point and use half their values for the new point
                                 int pointIndex = childIndex / numParamsPerPoint;
-                                if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
+                                if (parameterData._parmInfo.instanceCount == 1)
+                                {
+                                    GetFloatRampPointData(paramUICache, 0, ref curPos, ref curVal, ref interp);
+                                    // Use the midpoint toward the farther endpoint, keeping the same value.
+                                    nextPos = curPos <= 0.5f ? 1f : 0f;
+                                    nextVal = curVal;
+                                    if (nextPos < curPos) newPointInstanceIndex--;
+                                }
+                                else if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
                                 {
                                     GetFloatRampPointData(paramUICache, pointIndex, ref curPos, ref curVal, ref interp);
                                     GetFloatRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal,
@@ -1944,7 +1970,7 @@ namespace HoudiniEngineUnity
                     {
                         newPointInstanceIndex = childIndex > 0
                             ? paramUICache._childrenCache[childIndex - 1]._instanceIndex + 1
-                            : 0;
+                            : parameterData._parmInfo.instanceStartOffset;
                         keyIndex = i;
                         break;
                     }
@@ -2084,7 +2110,7 @@ namespace HoudiniEngineUnity
                     {
                         newPointInstanceIndex = childIndex > 0
                             ? paramUICache._childrenCache[childIndex - 1]._instanceIndex + 1
-                            : 0;
+                            : parameterData._parmInfo.instanceStartOffset;
                         keyIndex = i;
                         break;
                     }

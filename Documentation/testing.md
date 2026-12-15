@@ -5,6 +5,11 @@
 - [ ] Open an HDA with both ramps. Repaint and scroll without editing; check the gradient rows stay visible and no cook is triggered. Edit a color, change the gradient mode and verify an unrelated slider still cooks.
 - [ ] Use + and x on both ramps with several keys. Check the Console for layout errors and verify controls below the ramps still respond.
 
+## Ramp 02 — Empty and single-point ramps
+
+- [ ] On both ramp types, remove all points and click Add First Point. Verify one editable row after cook. Test zero- and one-based instance numbering where available.
+- [ ] Set the lone point to 0, 0.5 and 1 in separate trials. Press +. Expect a matching value/color at 0.5, 0.75 and 0.5 respectively. Verify the gradient appears with two rows and hides with one.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

@@ -2335,7 +2335,9 @@ namespace HoudiniEngineUnity
                 }
 
                 rampParameter._gradient = new Gradient();
-                rampParameter._gradient.colorKeys = colorKeys;
+                // A Unity gradient cannot represent fewer than two color keys.
+                if (colorKeys.Length >= 2)
+                    rampParameter._gradient.colorKeys = colorKeys;
                 rampParameter._gradient.mode = gradientMode;
             }
             else if (rampParameter._parmInfo.rampType == HAPI_RampType.HAPI_RAMPTYPE_FLOAT)
