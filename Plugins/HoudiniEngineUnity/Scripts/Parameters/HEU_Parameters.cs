@@ -2348,6 +2348,7 @@ namespace HoudiniEngineUnity
 
                 // First create the animation curve and set point positions and values
                 rampParameter._animCurve = new AnimationCurve();
+                rampParameter._rampHasOmittedKeys = false;
                 for (int pt = 0; pt < numPts; ++pt)
                 {
                     HEU_ParameterData posParamData = GetParameter(rampParameter._childParameterIDs[pt * 3 + 0]);
@@ -2366,6 +2367,10 @@ namespace HoudiniEngineUnity
                         {
                             HEU_ParameterData interpParamData = GetParameter(rampParameter._childParameterIDs[pt * 3 + 2]);
                             interpolationValues.Insert(indexAdded, interpParamData._intValues[0]);
+                        }
+                        else
+                        {
+                            rampParameter._rampHasOmittedKeys = true;
                         }
                     }
                 }

@@ -1769,8 +1769,9 @@ namespace HoudiniEngineUnity
                 // Draw the Animation Curve and handle changes
                 // Unity can omit coincident keys. Never interpret the missing keys as deletions.
                 AnimationCurve curve = paramUICache._secondaryValue.AnimCurveValue;
-                bool complete = curve != null && curve.length == parameterData._parmInfo.instanceCount;
-                if (!complete)
+                // CurveField can mutate the curve before reporting an insertion or deletion.
+                bool complete = curve != null && !parameterData._rampHasOmittedKeys;
+                if (parameterData._rampHasOmittedKeys)
                     EditorGUILayout.HelpBox("Some ramp points overlap. Separate their Position values below and recook to edit the curve.", MessageType.Warning);
                 EditorGUI.BeginChangeCheck();
                 using (new EditorGUI.DisabledScope(!complete))

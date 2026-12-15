@@ -15,6 +15,8 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ### Ramp editing
 
+The overlap warning now tracks keys Unity rejected while building the graph. Adding or deleting a key in the curve editor can temporarily change the graph count before Houdini updates the rows; this no longer disables editing.
+
 Balanced Inspector layout and gradient change checks. Float curves now synchronize multi-key edits by resizing at the end and writing the sorted points through refreshed child parameter offsets. Kept tangent modes aligned when points cross and protected coincident rows from unintended deletion. Failed writes report the ramp name and slot.
 
 ### Input node headings — 15 December 2026

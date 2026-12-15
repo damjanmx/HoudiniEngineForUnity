@@ -2,6 +2,7 @@
 
 ## Ramp editing regression — Unity verification pending
 
+- [ ] Start with three distinct positions (0, 0.17, 1). Add a fourth key in the graph between 0.17 and 1. Confirm four rows after cook, no overlap warning, and a responsive graph. Delete that key in the graph and check all three original rows survive. Repeat without closing the curve editor.
 - [ ] On Decoration Distribution, repeatedly move keys across one another and edit Position, Value and Interpolation. Confirm geometry still updates after each release, including with Cook On Mouse Up enabled and disabled.
 - [ ] Insert and remove first, middle and last points with + and x. Add a point to a single point at position 0. Check for layout errors, stale controls and failed writes.
 - [ ] Paste a curve with several more keys, then fewer and moved keys. Verify positions, values and interpolation after recook. Check a second ramp and unrelated parameters stay unchanged.
