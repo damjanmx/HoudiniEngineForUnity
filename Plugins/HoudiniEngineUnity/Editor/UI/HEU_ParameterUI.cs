@@ -1617,14 +1617,13 @@ namespace HoudiniEngineUnity
                     + "\nUse the drop-down for each point below to set interpolation individually.";
 
                 GradientMode previousGradientMode = parameterData._gradient.mode;
-                Gradient previousGradient = parameterData._gradient;
-                EditorGUI.BeginChangeCheck();
-
 #if UNITY_2018_3_OR_NEWER
+                EditorGUI.BeginChangeCheck();
                 paramUICache._secondaryValue.GradientValue =
                     EditorGUILayout.GradientField(paramUICache._secondaryValue.GradientValue, GUILayout.Height(40));
+                bool gradientChanged = EditorGUI.EndChangeCheck();
                 EditorGUILayout.LabelField(rampInterpolationInfo, GUILayout.Height(50));
-                if (previousGradient == parameterData._gradient)
+                if (gradientChanged)
                 {
                     Gradient gradient = parameterData._gradient;
                     UpdateParameterFromGradient(gradient, parameterData, paramUICache,
@@ -1658,6 +1657,7 @@ namespace HoudiniEngineUnity
                             {
                                 AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
                                     parameterData._unityIndex, childUICache._instanceIndex, 1);
+                                GUILayout.EndHorizontal();
                                 break;
                             }
                             else if (GUILayout.Button("+", GUILayout.Width(25), GUILayout.Height(18)))
@@ -1722,6 +1722,7 @@ namespace HoudiniEngineUnity
                                 AddMultiParmModifierPropertyInt(parameterData._unityIndex, newParamIntIndex + 1, 1,
                                     gradientMode);
 
+                                GUILayout.EndHorizontal();
                                 break;
                             }
 
@@ -1804,6 +1805,7 @@ namespace HoudiniEngineUnity
                             {
                                 AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
                                     parameterData._unityIndex, childUICache._instanceIndex, 1);
+                                GUILayout.EndHorizontal();
                                 break;
                             }
                             else if (GUILayout.Button("+", GUILayout.Width(25), GUILayout.Height(18)))
@@ -1856,6 +1858,7 @@ namespace HoudiniEngineUnity
                                 AddMultiParmModifierPropertyFloat(parameterData._unityIndex, newParamFloatIndex + 1, 1,
                                     newVal);
 
+                                GUILayout.EndHorizontal();
                                 break;
                             }
 

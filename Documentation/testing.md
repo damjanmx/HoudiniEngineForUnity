@@ -1,5 +1,10 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Ramp 01 — Inspector change checks and layout
+
+- [ ] Open an HDA with both ramps. Repaint and scroll without editing; check the gradient rows stay visible and no cook is triggered. Edit a color, change the gradient mode and verify an unrelated slider still cooks.
+- [ ] Use + and x on both ramps with several keys. Check the Console for layout errors and verify controls below the ramps still respond.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

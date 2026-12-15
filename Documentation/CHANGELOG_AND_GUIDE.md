@@ -13,6 +13,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Ramp 01 — Inspector change checks and layout
+
+The color ramp updates from the gradient editor only on a reported change. Both ramp types close their layout rows before leaving the + and x handlers.
+
 ### Instance cleanup on recook
 
 Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.
