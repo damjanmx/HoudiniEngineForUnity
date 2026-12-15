@@ -1,5 +1,9 @@
 # Multiparm asset drag and drop
 
+## Clearing a list
+
+Press **Clear** beside the count to remove all entries, including empty rows and their weights. The count becomes zero after cooking. Other lists keep their entries. Setting the count to zero has the same effect.
+
 ## Changes
 
 Each supported non-ramp multiparm has a **Drop assets here to add entries** area below its entries. Multiple multiparms on one HDA each receive their own area.

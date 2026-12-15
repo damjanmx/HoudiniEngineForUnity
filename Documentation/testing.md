@@ -153,6 +153,9 @@ Copied-file metadata retention does not guarantee stable generated mesh subasset
 
 ## 8. Multiparm asset drag and drop
 
+- [ ] Use a zero-based list with ten dropped prefabs (0–9), distinct weights, and a populated second list. Press Clear once. After cooking, verify zero rows, no blank first slot, and no changes to the second list.
+- [ ] Drop again, clear by typing 0, then recook and check the list stays empty. Repeat with one row and with a one-based list (1–10). Verify individual row removal still removes only that row.
+
 Use two independent multiparms with one scalar heuassetpath field and a Weight field each.
 
 - [ ] **MULTI-01** Drop several assets into an empty list: one entry per distinct asset path, with correct paths.

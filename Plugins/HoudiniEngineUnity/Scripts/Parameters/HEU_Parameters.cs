@@ -2672,11 +2672,11 @@ namespace HoudiniEngineUnity
 
                 if (paramModifier._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR)
                 {
-                    // Remove all instances one by one.
-                    for (int i = 0; i < parameter._parmInfo.instanceCount; ++i)
+                    // Remove backwards using the HDA's first instance number (often 0 or 1).
+                    int firstIndex = parameter._parmInfo.instanceStartOffset;
+                    for (int i = parameter._parmInfo.instanceCount - 1; i >= 0; --i)
                     {
-                        int lastIndex = parameter._parmInfo.instanceCount - i;
-                        //HEU_Logger.Log("CLEARING instance index " + lastIndex);
+                        int lastIndex = firstIndex + i;
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, lastIndex))
                         {
                             HEU_Logger.LogWarningFormat("Unable to clear instances from MultiParm {0}", parameter._labelName);

@@ -13,6 +13,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Multiparm Clear — 15 December 2026
+
+Clear and setting the count to zero now remove rows from last to first using the HDA’s starting index. This fixes zero-based lists that could retain prefab entries.
+
 ### 22.0.508 merge — 15 December 2026
 
 Integrated 508 asset ID handling, asset folder lookup, material key and string parameter checks. Reconciled shared hierarchy and input support with component profiles, instance overrides, duplication and baking. See [merge decisions](MERGE_508.md).
