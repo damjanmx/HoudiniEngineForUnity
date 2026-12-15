@@ -33,6 +33,10 @@
 
 - [ ] Change a color key and standalone RGB and RGBA controls. Check the cooked colors and verify an unchanged second upload does not resend the color.
 
+## Ramp 05B — Isolate invalid ramp rows during comparison and upload
+
+- [ ] On a disposable asset, invalidate one ramp child index in the debugger. Edit another ramp and a normal slider. Check both reach Houdini, the bad ramp is skipped and a valid recook restores it. Separately change the native storage size and check the stale upload is rejected.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.

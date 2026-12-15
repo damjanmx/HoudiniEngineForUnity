@@ -251,8 +251,10 @@ namespace HoudiniEngineUnity
                 return false;
             }
 
+            var invalidRamps = InvalidRampIDs(false);
             foreach (HEU_ParameterData parameterData in _parameterList)
             {
+                if (invalidRamps != null && invalidRamps.Contains(parameterData.ParentID)) continue;
                 // Compare parameter data value against the value from arrays
 
                 switch (parameterData._parmInfo.type)
@@ -2266,6 +2268,22 @@ namespace HoudiniEngineUnity
             return true;
         }
 
+        // Use parent IDs, not the suspect child list. This also excludes orphaned
+        // rows missing from the list without excluding unrelated parameters.
+        private HashSet<int> InvalidRampIDs(bool report)
+        {
+            HashSet<int> invalid = null;
+            foreach (HEU_ParameterData ramp in _parameterList)
+            {
+                if (!ramp.IsRamp() || HasValidRampLayout(ramp)) continue;
+                if (invalid == null) invalid = new HashSet<int>();
+                invalid.Add(ramp.ParmID);
+                if (report)
+                    HEU_Logger.LogWarningFormat("Skipping incomplete ramp {0} ({1}) for this upload.", ramp._labelName, ramp._name);
+            }
+            return invalid;
+        }
+
         // Both the graph builder and the Inspector consume position/value/mode triples.
         // Validate Houdini rows, not the Unity key count, which can change during editing.
         internal bool HasValidRampLayout(HEU_ParameterData ramp)
@@ -2281,6 +2299,13 @@ namespace HoudiniEngineUnity
                 HEU_ParameterData child = GetParameter(ids[i]);
                 if (child == null || child.ParentID != ramp.ParmID
                     || child._parmInfo.instanceNum != ramp._parmInfo.instanceStartOffset + i / 3)
+                    return false;
+
+                bool integer = child.IsInt();
+                int offset = integer ? child._parmInfo.intValuesIndex : child._parmInfo.floatValuesIndex;
+                if (integer ? _paramInts == null : _paramFloats == null) return false;
+                int limit = integer ? _paramInts.Length : _paramFloats.Length;
+                if (child.ParmSize != (child.IsColor() ? 3 : 1) || offset < 0 || offset > limit - child.ParmSize)
                     return false;
 
                 if (i % 3 == 2)
@@ -2424,27 +2449,21 @@ namespace HoudiniEngineUnity
                 return false;
             }
 
-            // A same-size graph edit uses the normal upload path. Validate cached ramp
-            // ranges before any comparison or write; resizing uses fresh metadata below.
-            foreach (HEU_ParameterData ramp in _parameterList)
+            // A changed native layout can shift even unrelated offsets. Let the next
+            // cook regenerate the complete cache rather than writing through stale indices.
+            if ((_paramFloats == null || _paramInts == null || _paramStrings == null
+                || nodeInfo.parmFloatValueCount != _paramFloats.Length || nodeInfo.parmIntValueCount != _paramInts.Length
+                || nodeInfo.parmStringValueCount != _paramStrings.Length) && _parameterList.Exists(p => p.IsRamp()))
             {
-                if (!ramp.IsRamp()) continue;
-                if (!HasValidRampLayout(ramp)) return RampFailure(ramp, -1, "validate cached layout");
-                for (int i = 0; i < ramp._childParameterIDs.Count; ++i)
-                {
-                    HEU_ParameterData child = GetParameter(ramp._childParameterIDs[i]);
-                    bool integer = child.IsInt();
-                    int offset = integer ? child._parmInfo.intValuesIndex : child._parmInfo.floatValuesIndex;
-                    int limit = integer ? Math.Min(nodeInfo.parmIntValueCount, _paramInts.Length)
-                                        : Math.Min(nodeInfo.parmFloatValueCount, _paramFloats.Length);
-                    if (child.ParmSize != (child.IsColor() ? 3 : 1) || offset < 0 || offset > limit - child.ParmSize)
-                        return RampFailure(ramp, i / 3, "validate " + child._name + " offset");
-                }
+                RequiresRegeneration = true;
+                HEU_Logger.LogWarning("Parameter storage changed. Skipping this upload and refreshing from Houdini.");
+                return false;
             }
 
-            // For each parameter, check changes and upload
+            var invalidRamps = InvalidRampIDs(true);
             foreach (HEU_ParameterData parameterData in _parameterList)
             {
+                if (invalidRamps != null && invalidRamps.Contains(parameterData.ParentID)) continue;
                 switch (parameterData._parmInfo.type)
                 {
                     case HAPI_ParmType.HAPI_PARMTYPE_INT:
