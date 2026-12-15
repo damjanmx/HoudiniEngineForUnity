@@ -2,6 +2,8 @@
 
 ## 22.0.508 upgrade checks — pending
 
+- [ ] Check a named input such as Select Collision Objects in both Unity themes. Only the heading should be bold, larger and higher contrast. Verify the title fits and the input controls retain their original styling. Check the strip spans the panel and the text has room on all sides in a narrow Inspector.
+
 Run in a project copy with the matching 508 runtime. Record Unity version, Console output and results. The earlier 466 results do not certify this build.
 
 1. Compile the editor and a player build. Check assembly discovery on Unity 6.6 and your oldest supported editor.
@@ -152,6 +154,9 @@ Use a source prefab with different child tags, layers and individual static flag
 Copied-file metadata retention does not guarantee stable generated mesh subasset IDs. Record broken references rather than assuming file overwrite preserves every reference.
 
 ## 8. Multiparm asset drag and drop
+
+- [ ] Use a zero-based list with ten dropped prefabs (0–9), distinct weights, and a populated second list. Press Clear once. After cooking, verify zero rows, no blank first slot, and no changes to the second list.
+- [ ] Drop again, clear by typing 0, then recook and check the list stays empty. Repeat with one row and with a one-based list (1–10). Verify individual row removal still removes only that row.
 
 Use two independent multiparms with one scalar heuassetpath field and a Weight field each.
 

@@ -1,6 +1,6 @@
 # Houdini Engine for Unity — Custom Fork
 
-Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.508**. [Merge report](Documentation/MERGE_508.md) · [Test checklist](Documentation/TESTING.md)
+Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.508**. [Merge report](Documentation/MERGE_508.md) · [Test checklist](Documentation/testing.md)
 
 ## Duplicate HDA
 
@@ -52,7 +52,7 @@ Packed instances retain source prototype materials and collision geometry; this 
 
 ## Multiparm asset drag and drop
 
-Drag several Project assets onto a multiparm’s **Drop assets here to add entries** area to append one entry per asset path. Each list is independent; other fields use their HDA defaults. Supports one scalar `heuassetpath` string field per entry. See [usage and limitations](Documentation/MULTIPARM_ASSET_DROP_README.md).
+Drag several Project assets onto a multiparm’s **Drop assets here to add entries** area to append one entry per asset path. Press **Clear** to remove every row in that list, including its weights. Each list is independent; other fields use their HDA defaults. Supports one scalar `heuassetpath` string field per entry. See [usage and limitations](Documentation/MULTIPARM_ASSET_DROP_README.md).
 
 ## Component profiles
 
@@ -87,6 +87,8 @@ Prefab output GameObjects retain their cooked names without an added `_bakedClon
 Updating a Project prefab now saves its resources and prefab, then forces a synchronous prefab reimport and reload. This addresses stale mesh/material references after updating a prefab asset from the Project window. See [bake settings and naming](Documentation/BAKE_UPDATE_README.md) and [prefab update details](Documentation/PROJECT_PREFAB_UPDATE_FIX.md).
 
 ## Input defaults
+
+Input node headings use larger, bold text with higher contrast: white in the dark theme and near-black in the light theme. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
 
 Input Nodes start with one slot. New **Instance Inputs** override lists start empty; generated instances use their HDA source until an override is added manually. Existing saved overrides are preserved. See [input defaults](Documentation/INPUT_DEFAULT_SLOT_README.md).
 

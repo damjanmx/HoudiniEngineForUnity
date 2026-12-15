@@ -133,6 +133,26 @@ namespace HoudiniEngineUnity
             }
         }
 
+        private static GUIStyle _inputHeadingStyle;
+        private static bool _inputHeadingProSkin;
+
+        private static GUIStyle InputHeadingStyle
+        {
+            get
+            {
+                bool dark = EditorGUIUtility.isProSkin;
+                if (_inputHeadingStyle == null || _inputHeadingProSkin != dark)
+                {
+                    _inputHeadingProSkin = dark;
+                    GUIStyle label = EditorStyles.label;
+                    _inputHeadingStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };
+                    _inputHeadingStyle.fontSize = (label.fontSize > 0 ? label.fontSize : 12) + 2;
+                    _inputHeadingStyle.normal.textColor = dark ? Color.white : new Color(0.08f, 0.08f, 0.08f);
+                }
+                return _inputHeadingStyle;
+            }
+        }
+
         /// <summary>
         /// Draw the UI for the given input node
         /// </summary>
@@ -161,7 +181,17 @@ The UNITY_MESH type can accept any GameObject (Including Terrain, HEU_BoundingVo
             string labelName = inputNode.LabelName;
             if (!string.IsNullOrEmpty(labelName))
             {
-                EditorGUILayout.LabelField(labelName);
+                GUIStyle headingStyle = InputHeadingStyle;
+                float titleHeight = Mathf.Max(EditorGUIUtility.singleLineHeight, headingStyle.lineHeight);
+                Rect header = EditorGUILayout.GetControlRect(false, titleHeight + 8f, GUILayout.ExpandWidth(true));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    byte gray = EditorGUIUtility.isProSkin ? (byte)80 : (byte)189;
+                    EditorGUI.DrawRect(header, new Color32(gray, gray, gray, 255));
+                }
+
+                Rect title = new Rect(header.x + 8f, header.y + 4f, Mathf.Max(0f, header.width - 16f), titleHeight);
+                GUI.Label(title, labelName, headingStyle);
             }
 
             EditorGUI.indentLevel++;

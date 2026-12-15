@@ -13,6 +13,14 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Input node headings — 15 December 2026
+
+Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
+
+### Multiparm Clear — 15 December 2026
+
+Clear and setting the count to zero now remove rows from last to first using the HDA’s starting index. This fixes zero-based lists that could retain prefab entries.
+
 ### 22.0.508 merge — 15 December 2026
 
 Integrated 508 asset ID handling, asset folder lookup, material key and string parameter checks. Reconciled shared hierarchy and input support with component profiles, instance overrides, duplication and baking. See [merge decisions](MERGE_508.md).

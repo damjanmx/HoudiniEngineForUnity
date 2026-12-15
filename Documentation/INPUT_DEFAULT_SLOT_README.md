@@ -1,5 +1,7 @@
 # Default input slot
 
+Input node headings use larger, bold text with higher contrast: white in the dark theme and near-black in the light theme. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
+
 Newly created HDA inputs start with one empty object slot, so an object can be assigned immediately without clicking **Add Slot**.
 
 - Applies to inputs created through the shared input-node setup, including geometry inputs and node-input parameters.
