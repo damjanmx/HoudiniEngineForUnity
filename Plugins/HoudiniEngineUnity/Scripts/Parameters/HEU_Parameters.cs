@@ -994,6 +994,7 @@ namespace HoudiniEngineUnity
             }
 
 
+            if (numPoints < 1) return false;
             int oldCount = paramData._parmInfo.instanceCount;
 
             if (oldCount == numPoints)
@@ -2317,6 +2318,12 @@ namespace HoudiniEngineUnity
             return true;
         }
 
+        internal void RestoreRampPreview(HEU_ParameterData ramp)
+        {
+            SetupRampParameter(ramp);
+            _recacheUI = true;
+        }
+
         private void SetupRampParameter(HEU_ParameterData rampParameter)
         {
             if (!HasValidRampLayout(rampParameter))
@@ -2699,6 +2706,8 @@ namespace HoudiniEngineUnity
                 return;
             }
 
+            // HAPI metadata is refreshed after the cook, not between queued removals.
+            var rampCounts = new Dictionary<int, int>();
             foreach (HEU_ParameterModifier paramModifier in _parameterModifiers)
             {
                 //HEU_Logger.LogFormat("Processing modifier {0}", paramModifier._action);
@@ -2710,11 +2719,16 @@ namespace HoudiniEngineUnity
                     continue;
                 }
 
+                bool isRamp = parameter.IsRamp();
+                int count;
+                if (!isRamp || !rampCounts.TryGetValue(parameter.ParmID, out count))
+                    count = parameter._parmInfo.instanceCount;
+
                 if (paramModifier._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR)
                 {
                     // Remove backwards using the HDA's first instance number (often 0 or 1).
                     int firstIndex = parameter._parmInfo.instanceStartOffset;
-                    for (int i = parameter._parmInfo.instanceCount - 1; i >= 0; --i)
+                    for (int i = count - 1; i >= (isRamp ? 1 : 0); --i)
                     {
                         int lastIndex = firstIndex + i;
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, lastIndex))
@@ -2722,6 +2736,7 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to clear instances from MultiParm {0}", parameter._labelName);
                             break;
                         }
+                        if (isRamp) rampCounts[parameter.ParmID] = --count;
                     }
 
                     RequiresRegeneration = true;
@@ -2746,6 +2761,7 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to insert instance at {0} for MultiParm {1}", insertIndex, parameter._labelName);
                             break;
                         }
+                        if (isRamp) rampCounts[parameter.ParmID] = ++count;
                     }
 
                     RequiresRegeneration = true;
@@ -2757,6 +2773,7 @@ namespace HoudiniEngineUnity
                     // paramModifier._instanceIndex is the starting index to remove from
                     for (int i = 0; i < paramModifier.ModifierValue; ++i)
                     {
+                        if (isRamp && count <= 1) break;
                         int removeIndex = paramModifier.InstanceIndex;
                         //HEU_Logger.Log("REMOVING instance index " + removeIndex);
                         if (!session.RemoveMultiParmInstance(_nodeID, parameter._parmInfo.id, removeIndex))
@@ -2764,6 +2781,7 @@ namespace HoudiniEngineUnity
                             HEU_Logger.LogWarningFormat("Unable to remove instance at {0} for MultiParm {1}", removeIndex, parameter._labelName);
                             break;
                         }
+                        if (isRamp) rampCounts[parameter.ParmID] = --count;
                     }
 
                     RequiresRegeneration = true;

@@ -7,7 +7,7 @@
 
 ## Ramp 02 — Empty and single-point ramps
 
-- [ ] On both ramp types, remove all points and click Add First Point. Verify one editable row after cook. Test zero- and one-based instance numbering where available.
+- [ ] On both ramps, use x to go from two points to one. Verify x is disabled, + remains active and the Console stays clear. Try deleting all keys in the float curve editor; verify the preview restores from the rows. Check that an ordinary multiparm still clears to zero.
 - [ ] Set the lone point to 0, 0.5 and 1 in separate trials. Press +. Expect a matching value/color at 0.5, 0.75 and 0.5 respectively. Verify the gradient appears with two rows and hides with one.
 
 ## Ramp 03 — Ramp layout validation

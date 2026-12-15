@@ -44,7 +44,7 @@ Primitives sharing a path form the same mesh output. Give different paths to obj
 
 ## Ramp Inspector
 
-Float and color ramps support Add First Point when empty. With one point, + copies its value or color to a distinct position. Use the numeric row for a single color point; the gradient editor appears with two points. Incomplete ramp data displays a recook prompt. See the [ramp checks](Documentation/testing.md) for Unity verification.
+Float and color ramps keep at least one point. The last point’s x button is disabled. With one point, + copies its value or color to a distinct position. Use the numeric row for a single color point; the gradient editor appears with two points. Incomplete ramp data displays a recook prompt. See the [ramp checks](Documentation/testing.md) for Unity verification.
 
 ## Instance cleanup on recook
 

@@ -19,7 +19,7 @@ The color ramp updates from the gradient editor only on a reported change. Both 
 
 ### Ramp 02 — Empty and single-point ramps
 
-Use Add First Point on an empty ramp. With one point, + copies its value or color halfway toward the farther endpoint. The gradient editor appears once there are two color points.
+Houdini rejects deletion of the last ramp point. The final x is disabled, deleting the entire float curve restores its preview, and queued removals stop at one. Add First Point is a recovery control for an already empty ramp. With one point, + copies its value or color halfway toward the farther endpoint. The gradient editor appears once there are two color points.
 
 ### Ramp 03 — Ramp layout validation
 

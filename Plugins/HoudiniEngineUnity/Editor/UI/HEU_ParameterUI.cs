@@ -1552,6 +1552,16 @@ namespace HoudiniEngineUnity
             evt.Use();
         }
 
+        private static bool DrawRampRemoveButton(int count)
+        {
+            using (new EditorGUI.DisabledScope(count <= 1))
+            {
+                return GUILayout.Button(new GUIContent("x", count <= 1
+                    ? "Houdini requires at least one ramp point." : "Remove point"),
+                    GUILayout.Width(25), GUILayout.Height(18));
+            }
+        }
+
         private void DrawColorRampParamUICache(HEU_ParameterUICache paramUICache)
         {
             // For a color ramp:
@@ -1623,7 +1633,7 @@ namespace HoudiniEngineUnity
                             GUILayout.Space(10);
 
                             // Draw the add and remove for each point
-                            if (GUILayout.Button("x", GUILayout.Width(25), GUILayout.Height(18)))
+                            if (DrawRampRemoveButton(parameterData._parmInfo.instanceCount))
                             {
                                 AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
                                     parameterData._unityIndex, childUICache._instanceIndex, 1);
@@ -1751,6 +1761,12 @@ namespace HoudiniEngineUnity
                 EditorGUILayout.LabelField(rampInterpolationInfo, GUILayout.Height(50));
                 if (EditorGUI.EndChangeCheck())
                 {
+                    // The curve editor can delete the entire selection in one event.
+                    if (paramUICache._secondaryValue.AnimCurveValue.length == 0)
+                    {
+                        _parameters.RestoreRampPreview(parameterData);
+                        return;
+                    }
                     UpdateParameterFromAnimationCurve(paramUICache._secondaryValue.AnimCurveValue, parameterData,
                         paramUICache);
                     return;
@@ -1779,7 +1795,7 @@ namespace HoudiniEngineUnity
                             GUILayout.Space(10);
 
                             // Draw the add and remove for each point
-                            if (GUILayout.Button("x", GUILayout.Width(25), GUILayout.Height(18)))
+                            if (DrawRampRemoveButton(parameterData._parmInfo.instanceCount))
                             {
                                 AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
                                     parameterData._unityIndex, childUICache._instanceIndex, 1);
