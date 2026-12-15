@@ -51,6 +51,10 @@ Ramp menus read the current point value. A graph edit updates the corresponding 
 
 Stationary positions are reserved first. Remaining points match by float value or RGB and proximity. With equal point counts, remaining moves use proximity. Simultaneous ambiguous edits are best effort; use the dropdowns to verify Houdini-only modes.
 
+### Ramp 08 — Inherit interpolation on single-point insertion
+
+Both + buttons and a single added graph key use the previous mode in position order, or the earliest mode before the first key. A graph paste preserving all positions plus one new key is indistinguishable from insertion. Multiple new keys retain graph defaults.
+
 ### Ramp editor focus
 
 Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.

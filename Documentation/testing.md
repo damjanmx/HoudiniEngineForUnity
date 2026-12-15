@@ -45,6 +45,10 @@
 
 - [ ] Set different smooth modes on adjacent points. Drag either across its neighbor and back, including with equal values. Repeat with a color ramp and verify the modes after recook. Change a right tangent explicitly and verify it takes precedence.
 
+## Ramp 08 — Inherit interpolation on single-point insertion
+
+- [ ] On float and color ramps with mixed modes, insert before, between and after existing keys. Compare + with the graph, test a lone point and a multi-key paste, then verify the results after recook.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.

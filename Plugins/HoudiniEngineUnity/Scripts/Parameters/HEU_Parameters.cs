@@ -2805,7 +2805,7 @@ namespace HoudiniEngineUnity
                     return RampFailure(ramp, row, "write position");
                 if (!session.SetParamFloatValues(_nodeID, ref data, fields[row * 3 + 1].floatValuesIndex, width))
                     return RampFailure(ramp, row, "write value");
-                if (modes == null) continue; // Float + uses Houdini's default interpolation.
+                if (modes == null) continue; // Older queued edits may omit an explicit mode.
                 interpolation[0] = modes[i];
                 if (!session.SetParamIntValues(_nodeID, ref interpolation, fields[row * 3 + 2].intValuesIndex, 1))
                     return RampFailure(ramp, row, "write interpolation");

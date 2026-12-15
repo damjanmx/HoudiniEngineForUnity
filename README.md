@@ -48,6 +48,10 @@ Float and color ramps keep at least one point. The last point’s x button is di
 
 Scene refreshes and Inspector initialization no longer request Scene view focus while editing ramps.
 
+Ramp dropdowns reflect graph edits before cooking. Moving a key across another keeps its interpolation when the original point can be identified. Identical or simultaneous edits can be ambiguous; check the dropdowns for exact Houdini modes.
+
+Use **+** or insert a single graph key to copy the preceding point’s interpolation (the first point’s if inserted before it). A paste adding one key while retaining all original positions looks like a single insertion. Bulk edits use the graph’s modes for unmatched points. Changing the global gradient mode applies to all color keys.
+
 ## Instance cleanup on recook
 
 Recooking replaces tracked prefab copies and generated groups even when instance names or paths change. No new attributes are required. If an older plugin already left untracked duplicates, rebuild once before testing.

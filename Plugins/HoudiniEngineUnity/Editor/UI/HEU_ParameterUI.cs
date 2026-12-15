@@ -1668,7 +1668,6 @@ namespace HoudiniEngineUnity
                                 float nextPos = 0;
                                 Color curVal = Color.white;
                                 Color nextVal = Color.white;
-                                int interp = 0;
 
                                 // New point will be added just after current
                                 int newPointInstanceIndex = childUICache._instanceIndex + 1;
@@ -1677,7 +1676,7 @@ namespace HoudiniEngineUnity
                                 int pointIndex = childIndex / numParamsPerPoint;
                                 if (parameterData._parmInfo.instanceCount == 1)
                                 {
-                                    GetColorRampPointData(paramUICache, 0, ref curPos, ref curVal, ref interp);
+                                    GetColorRampPointData(paramUICache, 0, ref curPos, ref curVal);
                                     // Use the midpoint toward the farther endpoint, keeping the same value.
                                     nextPos = curPos <= 0.5f ? 1f : 0f;
                                     nextVal = curVal;
@@ -1685,19 +1684,16 @@ namespace HoudiniEngineUnity
                                 }
                                 else if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
                                 {
-                                    GetColorRampPointData(paramUICache, pointIndex, ref curPos, ref curVal, ref interp);
-                                    GetColorRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal,
-                                        ref interp);
+                                    GetColorRampPointData(paramUICache, pointIndex, ref curPos, ref curVal);
+                                    GetColorRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal);
                                 }
                                 else if (childIndex + numParamsPerPoint >= paramUICache._childrenCache.Count)
                                 {
                                     // The new point will be added before the last point
                                     newPointInstanceIndex -= 1;
 
-                                    GetColorRampPointData(paramUICache, pointIndex - 1, ref curPos, ref curVal,
-                                        ref interp);
-                                    GetColorRampPointData(paramUICache, pointIndex, ref nextPos, ref nextVal,
-                                        ref interp);
+                                    GetColorRampPointData(paramUICache, pointIndex - 1, ref curPos, ref curVal);
+                                    GetColorRampPointData(paramUICache, pointIndex, ref nextPos, ref nextVal);
                                 }
 
                                 float newPos = (nextPos + curPos) * 0.5f;
@@ -1712,7 +1708,7 @@ namespace HoudiniEngineUnity
                                 var edit = AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
                                     parameterData._unityIndex, newPointInstanceIndex, 1);
                                 edit._rampValues = new[] { newPos, newVal.r, newVal.g, newVal.b };
-                                edit._rampModes = new[] { HEU_HAPIUtility.GradientModeToHoudiniColorRampInterpolation(previousGradientMode) };
+                                edit._rampModes = new[] { InheritedRampMode(paramUICache, newPos) };
 
                                 GUILayout.EndHorizontal();
                                 break;
@@ -1813,7 +1809,6 @@ namespace HoudiniEngineUnity
                                 float nextPos = 0;
                                 float curVal = 0;
                                 float nextVal = 0;
-                                int interp = 0;
 
                                 // New point will be added just after current
                                 int newPointInstanceIndex = childUICache._instanceIndex + 1;
@@ -1822,7 +1817,7 @@ namespace HoudiniEngineUnity
                                 int pointIndex = childIndex / numParamsPerPoint;
                                 if (parameterData._parmInfo.instanceCount == 1)
                                 {
-                                    GetFloatRampPointData(paramUICache, 0, ref curPos, ref curVal, ref interp);
+                                    GetFloatRampPointData(paramUICache, 0, ref curPos, ref curVal);
                                     // Use the midpoint toward the farther endpoint, keeping the same value.
                                     nextPos = curPos <= 0.5f ? 1f : 0f;
                                     nextVal = curVal;
@@ -1830,19 +1825,16 @@ namespace HoudiniEngineUnity
                                 }
                                 else if ((pointIndex + 1) * numParamsPerPoint < paramUICache._childrenCache.Count)
                                 {
-                                    GetFloatRampPointData(paramUICache, pointIndex, ref curPos, ref curVal, ref interp);
-                                    GetFloatRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal,
-                                        ref interp);
+                                    GetFloatRampPointData(paramUICache, pointIndex, ref curPos, ref curVal);
+                                    GetFloatRampPointData(paramUICache, pointIndex + 1, ref nextPos, ref nextVal);
                                 }
                                 else if (childIndex + numParamsPerPoint >= paramUICache._childrenCache.Count)
                                 {
                                     // The new point will be added before the last point
                                     newPointInstanceIndex -= 1;
 
-                                    GetFloatRampPointData(paramUICache, pointIndex - 1, ref curPos, ref curVal,
-                                        ref interp);
-                                    GetFloatRampPointData(paramUICache, pointIndex, ref nextPos, ref nextVal,
-                                        ref interp);
+                                    GetFloatRampPointData(paramUICache, pointIndex - 1, ref curPos, ref curVal);
+                                    GetFloatRampPointData(paramUICache, pointIndex, ref nextPos, ref nextVal);
                                 }
 
                                 float newPos = (nextPos + curPos) * 0.5f;
@@ -1857,6 +1849,7 @@ namespace HoudiniEngineUnity
                                 var edit = AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
                                     parameterData._unityIndex, newPointInstanceIndex, 1);
                                 edit._rampValues = new[] { newPos, newVal };
+                                edit._rampModes = new[] { InheritedRampMode(paramUICache, newPos) };
 
                                 GUILayout.EndHorizontal();
                                 break;
@@ -1892,6 +1885,25 @@ namespace HoudiniEngineUnity
             for (int i = 0; i < rows.Count; i += 3)
                 if (!positions.Add(rows[i]._primaryValue.FloatArrayValue[0])) return false;
             return true;
+        }
+
+        // Houdini rows need not be sorted. Find the preceding position in graph
+        // order, or the earliest point when inserting before the whole ramp.
+        private static int InheritedRampMode(HEU_ParameterUICache cache, float position)
+        {
+            var rows = cache._childrenCache;
+            int best = 0;
+            float bestTime = rows[0]._primaryValue.FloatArrayValue[0];
+            for (int i = 3; i < rows.Count; i += 3)
+            {
+                float time = rows[i]._primaryValue.FloatArrayValue[0];
+                if (bestTime > position ? time < bestTime : time <= position && time > bestTime)
+                {
+                    best = i;
+                    bestTime = time;
+                }
+            }
+            return rows[best + 2]._primaryValue.IntArrayValue[0];
         }
 
         private static bool HasRampPosition(HEU_ParameterUICache cache, float position)
@@ -1999,6 +2011,16 @@ namespace HoudiniEngineUnity
             }
 
             int[] matches = MatchRampRows(rows, keys, colors, original);
+            // The native editor provides keys, not an insertion/paste event. Only
+            // infer a single insertion when all original positions are still present.
+            bool insertion = previous > 0 && count == previous + 1 && !gradientModeChanged;
+            if (insertion)
+            {
+                int retained = 0;
+                for (int i = 0; i < count; ++i)
+                    if (original.ContainsKey(color ? colors[i].time : keys[i].time)) ++retained;
+                insertion = retained == previous;
+            }
             for (int i = 0; i < count; ++i)
             {
                 int offset = i * stride;
@@ -2024,6 +2046,8 @@ namespace HoudiniEngineUnity
                     modes[i] = oldMode >= 0 && HEU_HAPIUtility.HoudiniRampInterpolationToTangentMode(oldMode) == tangent
                         ? oldMode : HEU_HAPIUtility.TangentModeToHoudiniRampInterpolation(tangent);
                 }
+                if (insertion && oldIndex < 0)
+                    modes[i] = InheritedRampMode(cache, time);
             }
 
             if (count != previous)
@@ -2082,7 +2106,7 @@ namespace HoudiniEngineUnity
         }
 
         private void GetFloatRampPointData(HEU_ParameterUICache paramUICache, int pointIndex, ref float position,
-            ref float value, ref int interp)
+            ref float value)
         {
             int numParamsPerPoint = paramUICache._parameterData._parmInfo.instanceLength;
 
@@ -2094,12 +2118,11 @@ namespace HoudiniEngineUnity
             {
                 position = paramUICache._childrenCache[childIndex]._parameterData._floatValues[0];
                 value = paramUICache._childrenCache[childIndex + 1]._parameterData._floatValues[0];
-                interp = paramUICache._childrenCache[childIndex + 2]._parameterData._intValues[0];
             }
         }
 
         private void GetColorRampPointData(HEU_ParameterUICache paramUICache, int pointIndex, ref float position,
-            ref Color color, ref int interp)
+            ref Color color)
         {
             int numParamsPerPoint = paramUICache._parameterData._parmInfo.instanceLength;
 
@@ -2111,7 +2134,6 @@ namespace HoudiniEngineUnity
             {
                 position = paramUICache._childrenCache[childIndex]._parameterData._floatValues[0];
                 color = paramUICache._childrenCache[childIndex + 1]._parameterData._color;
-                interp = paramUICache._childrenCache[childIndex + 2]._parameterData._intValues[0];
             }
         }
     }
