@@ -43,6 +43,10 @@ Color uploads copy the new RGB or RGBA channels into the parameter cache, includ
 
 With stable storage sizes an invalid ramp is skipped by parent ID, leaving other parameters editable. If native storage sizes change, cached offsets are unsafe and the upload waits for regeneration.
 
+### Ramp 07A — Keep ramp dropdowns and graph interpolation in sync
+
+Ramp menus read the current point value. A graph edit updates the corresponding menu and a menu edit refreshes the preview even before cooking.
+
 ### Ramp editor focus
 
 Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.

@@ -37,6 +37,10 @@
 
 - [ ] On a disposable asset, invalidate one ramp child index in the debugger. Edit another ramp and a normal slider. Check both reach Houdini, the bad ramp is skipped and a valid recook restores it. Separately change the native storage size and check the stale upload is rejected.
 
+## Ramp 07A — Keep ramp dropdowns and graph interpolation in sync
+
+- [ ] Disable automatic cooking. Change a right tangent from Linear to Constant. Close and reopen the popup and check the dropdown. Change the dropdown back, verify the graph, then cook. Repeat with gradient mode and individual color rows.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.

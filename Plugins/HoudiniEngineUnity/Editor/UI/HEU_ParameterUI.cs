@@ -437,6 +437,7 @@ namespace HoudiniEngineUnity
 
             // For multiparm instance, this would be its index into the multiparm list
             public bool _rampPreviewIncomplete;
+            public HEU_ParameterData _interpolationRamp;
             public int _instanceIndex = -1;
 
             // For multiparm instance, this is the index of the parameter for this instance
@@ -630,6 +631,7 @@ namespace HoudiniEngineUnity
                     HEU_ParameterUICache child = ProcessParamUICache(id);
                     if (child == null) return paramUICache;
                     child._paramIndexForInstance = rows.Count % 3;
+                    if (child._paramIndexForInstance == 2) child._interpolationRamp = parameterData;
                     child._instanceIndex = child._parameterData._parmInfo.instanceNum;
                     rows.Add(child);
                 }
@@ -1046,6 +1048,22 @@ namespace HoudiniEngineUnity
                 if (parameterData._parmInfo.choiceCount > 0 && parameterData._parmInfo.scriptType !=
                     HAPI_PrmScriptType.HAPI_PRM_SCRIPT_TYPE_BUTTONSTRIP)
                 {
+                    // Ramp edits can precede a cook. Never copy the previous popup selection
+                    // over a newer mode written by the curve or gradient editor.
+                    if (paramUICache._interpolationRamp != null)
+                    {
+                        int mode = EditorGUILayout.IntPopup(
+                            new GUIContent(parameterData._labelName, GetFormattedTooltip(parameterData)),
+                            intsValue[0], parameterData._choiceLabels, parameterData._choiceIntValues);
+                        if (mode != intsValue[0])
+                        {
+                            intsValue[0] = mode;
+                            paramUICache._secondaryValue.IntValue = mode;
+                            _parameters.RestoreRampPreview(paramUICache._interpolationRamp);
+                        }
+                        return;
+                    }
+
                     // Drop-down choice list for INTs
 
                     // Get the current choice value
@@ -1965,7 +1983,11 @@ namespace HoudiniEngineUnity
                 rows[row]._primaryValue.FloatArrayValue[0] = values[i * stride];
                 if (color) rows[row + 1]._primaryValue.ColorValue = colors[i].color;
                 else rows[row + 1]._primaryValue.FloatArrayValue[0] = keys[i].value;
-                rows[row + 2]._primaryValue.IntArrayValue[0] = modes[i];
+                var interpolation = rows[row + 2];
+                interpolation._primaryValue.IntArrayValue[0] = modes[i];
+                if (interpolation._parameterData._parmInfo.choiceCount > 0
+                    && interpolation._parameterData._parmInfo.scriptType != HAPI_PrmScriptType.HAPI_PRM_SCRIPT_TYPE_BUTTONSTRIP)
+                    interpolation._secondaryValue.IntValue = modes[i];
             }
         }
 
