@@ -92,6 +92,10 @@ namespace HoudiniEngineUnity
             set => _modifierValue = value;
         }
 
+        // A graph resize carries all edited rows (position + float or RGB, then one mode per row).
+        [SerializeField] internal float[] _rampValues;
+        [SerializeField] internal int[] _rampModes;
+
         // Optional payload for one deferred multiparm asset-drop batch.
         [SerializeField] private string[] _assetPaths;
 

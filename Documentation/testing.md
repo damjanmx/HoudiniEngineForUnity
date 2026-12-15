@@ -15,6 +15,13 @@
 - [ ] Load, duplicate, save and reopen an HDA containing float and color ramps plus an ordinary multiparm. Verify all rows appear, including after recook and rebuild. Insert a middle key; no incomplete-data warning should appear for a normal edit.
 - [ ] With a debugger on a disposable HDA, remove a child ID or substitute an invalid index before ramp setup. Confirm only the affected ramp shows a warning, unrelated controls work, and a fresh valid cook restores editing.
 
+## Ramp 04 — Graph synchronization (Unity verification pending)
+
+- [ ] On Decoration Distribution, start at positions 0, 0.17 and 1. Insert between 0.17 and 1. Confirm four rows, no false overlap warning and a matching cook. Delete the inserted point, then insert and delete at both ends.
+- [ ] Paste a curve with more keys, then fewer. Move a surviving point while deleting others in one edit. Compare each position and value after recook. Repeat with color keys and RGB values. Keep a second ramp as a control.
+- [ ] Give two rows the same position numerically. If Houdini retains them, both must remain editable; separate the positions and recook to restore the graph. Check that + between identical positions does not insert a duplicate.
+- [ ] Cross two keys, try deleting the entire curve and repeat edits without closing the popup. Check the final point survives, no stale preview warning appears and the Console reports no failed writes.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

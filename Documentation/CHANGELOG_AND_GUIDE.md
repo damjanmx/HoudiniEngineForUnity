@@ -25,6 +25,10 @@ Houdini rejects deletion of the last ramp point. The final x is disabled, deleti
 
 Validate point counts, child references, row numbering, field types and scalar arrays before constructing the preview and UI. An incomplete ramp displays a warning instead of exposing partial controls. The check does not compare Unity graph key counts to Houdini row counts.
 
+### Ramp 04 — Graph synchronization
+
+Float and color graph edits use the complete set of keys. When the count changes, the plugin adjusts the end of the list and writes the edited rows using refreshed Houdini parameter offsets. A moved key no longer determines how many points are deleted. If Unity cannot display all stored positions, edit the numeric rows and recook. The + button skips an occupied midpoint.
+
 ### Instance cleanup on recook
 
 Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.
