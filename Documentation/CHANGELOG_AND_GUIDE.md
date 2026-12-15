@@ -15,7 +15,7 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ### Input node headings — 15 December 2026
 
-Increased the input title size by two points and adjusted its color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
+Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
 
 ### Multiparm Clear — 15 December 2026
 

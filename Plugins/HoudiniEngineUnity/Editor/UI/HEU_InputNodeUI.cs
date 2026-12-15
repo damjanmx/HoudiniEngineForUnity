@@ -145,7 +145,7 @@ namespace HoudiniEngineUnity
                 {
                     _inputHeadingProSkin = dark;
                     GUIStyle label = EditorStyles.label;
-                    _inputHeadingStyle = new GUIStyle(label);
+                    _inputHeadingStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };
                     _inputHeadingStyle.fontSize = (label.fontSize > 0 ? label.fontSize : 12) + 2;
                     _inputHeadingStyle.normal.textColor = dark ? Color.white : new Color(0.08f, 0.08f, 0.08f);
                 }
