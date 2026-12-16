@@ -714,6 +714,8 @@ namespace HoudiniEngineUnity
 
                             if (!bSkipAutoCook && GUILayout.Button(_recookhdaContent, _mainButtonStyle))
                             {
+                                // A manual Recook must upload edits even after a no-upload request.
+                                assetObject.FindProperty("_uploadParameters").boolValue = true;
                                 pendingBuildAction = HEU_HoudiniAsset.AssetBuildAction.COOK;
                                 bSkipAutoCook = true;
                             }

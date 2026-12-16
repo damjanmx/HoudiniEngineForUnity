@@ -44,6 +44,8 @@ Primitives sharing a path form the same mesh output. Give different paths to obj
 
 ## Ramp Inspector
 
+With auto-cook off, edit multiple keys in the curve or gradient popup, then press **Recook** once. Other parameters remain available while the resized ramp’s numeric rows wait for Recook.
+
 Float and color ramps keep at least one point. The last point’s x button is disabled. With one point, + copies its value or color to a distinct position. Use the numeric row for a single color point; the gradient editor appears with two points. Graph edits synchronize the full set of keys, including multi-key insertions and deletions. If overlapping positions prevent graph editing, separate them in the numeric rows and recook. Failed structural edits stop further writes to that ramp and attempt to restore its previous points. Check the Console and the recooked rows if a write fails. See the [ramp checks](Documentation/testing.md) for Unity verification.
 
 Scene refreshes and Inspector initialization no longer request Scene view focus while editing ramps.

@@ -55,6 +55,10 @@ Stationary positions are reserved first. Remaining points match by float value o
 
 Both + buttons and a single added graph key use the previous mode in position order, or the earliest mode before the first key. A graph paste preserving all positions plus one new key is indistinguishable from insertion. Multiple new keys retain graph defaults.
 
+### Manual Recook — pending graph edits
+
+With auto-cook off, keep editing the curve or gradient after adding or removing keys. Only the resized ramp’s numeric rows wait for Recook. Each popup update replaces that ramp’s pending graph. Returning to the original count cancels the resize and applies the final values to existing rows. Recook uploads changed fields before the layout changes, then applies the pending graphs. Numeric +/x and ordinary multiparm layout changes still use the original Inspector lock.
+
 ### Ramp editor focus
 
 Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.

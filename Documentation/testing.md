@@ -49,6 +49,14 @@
 
 - [ ] On float and color ramps with mixed modes, insert before, between and after existing keys. Compare + with the graph, test a lone point and a multi-key paste, then verify the results after recook.
 
+## Manual Recook — pending graph edits (Unity verification pending)
+
+- [ ] Disable Auto Cook on Parameter Change. Start with three float keys. Add two, move the second new key, delete an original interior key. Keep editing without closing the popup. Other parameters should remain visible; only this ramp's rows are deferred. Output must stay unchanged until Recook.
+- [ ] Change an unrelated slider, close the popup, reselect the HDA and press Recook once. Verify four keys, positions, values, modes, slider and output. Recook again: no extra key or reset.
+- [ ] Delete two points before Recook. Then in a separate run remove one and add a different one (same net count). Verify the final graph and numeric rows after each cook.
+- [ ] Resize a float and a color ramp before one Recook. Check both, including RGB. Try deleting all float keys while a resize is pending: the last valid graph should return.
+- [ ] Re-enable auto-cook. Check popup inserts/deletes, numeric +/x, ordinary multiparm Clear and asset drops.
+
 ## Ramp editor focus — Unity verification pending
 
 - [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.

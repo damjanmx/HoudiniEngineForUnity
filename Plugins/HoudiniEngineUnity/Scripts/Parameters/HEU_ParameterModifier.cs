@@ -93,6 +93,7 @@ namespace HoudiniEngineUnity
         }
 
         // A graph resize carries all edited rows (position + float or RGB, then one mode per row).
+        [SerializeField] internal bool _isRampSnapshot;
         [SerializeField] internal float[] _rampValues;
         [SerializeField] internal int[] _rampModes;
 

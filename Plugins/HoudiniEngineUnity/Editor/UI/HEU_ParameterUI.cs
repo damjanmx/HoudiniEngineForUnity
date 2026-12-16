@@ -459,7 +459,7 @@ namespace HoudiniEngineUnity
 
         private List<HEU_ParameterUICache> _parameterCache;
 
-        private List<HEU_ParameterModifier> _parameterModifiers;
+        private List<HEU_ParameterModifier> _parameterModifiers => _parameters.ParameterModifiers;
 
         private static GUIStyle _sliderStyle;
         private static GUIStyle _sliderThumbStyle;
@@ -475,7 +475,6 @@ namespace HoudiniEngineUnity
         {
             _rootParameters = null;
             _parameterList = null;
-            _parameterModifiers = null;
 
             _parameterCache = null;
         }
@@ -515,7 +514,7 @@ namespace HoudiniEngineUnity
                         "Parameters haven't been generated or failed to generate.\nPlease Recook or Rebuild to regenerate them!",
                         GUILayout.MinHeight(35));
                 }
-                else if (_parameters.RequiresRegeneration || _parameters.HasModifiersPending())
+                else if (_parameters.RequiresRegeneration || _parameterModifiers.Exists(edit => !edit._isRampSnapshot))
                 {
                     // Skip drawing parameters if there pending changes. 
                     // Cooking needs to happen before we let the user manipulate UI further.
@@ -564,8 +563,6 @@ namespace HoudiniEngineUnity
             _rootParameters = _parameters.RootParameters;
 
             _parameterList = _parameters.GetParameters();
-
-            _parameterModifiers = _parameters.ParameterModifiers;
 
             // Cache each parameter based on its type
             _parameterCache = new List<HEU_ParameterUICache>();
@@ -636,7 +633,8 @@ namespace HoudiniEngineUnity
                     rows.Add(child);
                 }
                 paramUICache._childrenCache = rows;
-                paramUICache._rampPreviewIncomplete = !CanPreviewRamp(parameterData, rows);
+                paramUICache._rampPreviewIncomplete = PendingRampSnapshot(parameterData) == null
+                    && !CanPreviewRamp(parameterData, rows);
             }
             else
             {
@@ -1572,6 +1570,20 @@ namespace HoudiniEngineUnity
             evt.Use();
         }
 
+        private HEU_ParameterModifier PendingRampSnapshot(HEU_ParameterData ramp)
+        {
+            foreach (var edit in _parameterModifiers)
+                if (edit._isRampSnapshot && edit.ParameterIndex == ramp._unityIndex) return edit;
+            return null;
+        }
+
+        private bool DrawPendingRampNotice(HEU_ParameterData ramp)
+        {
+            if (PendingRampSnapshot(ramp) == null) return false;
+            EditorGUILayout.HelpBox("Keep editing the graph. Recook to apply changes and refresh the point list.", MessageType.Info);
+            return true;
+        }
+
         private static bool DrawRampRemoveButton(int count)
         {
             using (new EditorGUI.DisabledScope(count <= 1))
@@ -1629,7 +1641,7 @@ namespace HoudiniEngineUnity
                 {
                     UpdateRampFromGraph(paramUICache, previousGradientMode != parameterData._gradient.mode);
                 }
-                else
+                else if (!DrawPendingRampNotice(parameterData))
                 {
                     int numParamsPerPoint = paramUICache._parameterData._parmInfo.instanceLength;
 
@@ -1770,7 +1782,7 @@ namespace HoudiniEngineUnity
                     UpdateRampFromGraph(paramUICache);
                     return;
                 }
-                else
+                else if (!DrawPendingRampNotice(parameterData))
                 {
                     int numParamsPerPoint = paramUICache._parameterData._parmInfo.instanceLength;
 
@@ -1891,19 +1903,20 @@ namespace HoudiniEngineUnity
         // order, or the earliest point when inserting before the whole ramp.
         private static int InheritedRampMode(HEU_ParameterUICache cache, float position)
         {
-            var rows = cache._childrenCache;
+            return InheritedRampMode(PreviousRampPoints(cache, null), position);
+        }
+
+        private static int InheritedRampMode(RampPoint[] points, float position)
+        {
             int best = 0;
-            float bestTime = rows[0]._primaryValue.FloatArrayValue[0];
-            for (int i = 3; i < rows.Count; i += 3)
+            for (int i = 1; i < points.Length; ++i)
             {
-                float time = rows[i]._primaryValue.FloatArrayValue[0];
+                float time = points[i].Time;
+                float bestTime = points[best].Time;
                 if (bestTime > position ? time < bestTime : time <= position && time > bestTime)
-                {
                     best = i;
-                    bestTime = time;
-                }
             }
-            return rows[best + 2]._primaryValue.IntArrayValue[0];
+            return points[best].Mode;
         }
 
         private static bool HasRampPosition(HEU_ParameterUICache cache, float position)
@@ -1913,13 +1926,50 @@ namespace HoudiniEngineUnity
             return false;
         }
 
+        // While a resize is pending, point identity and interpolation come from
+        // the last popup event, not the still-unmodified HAPI point list.
+        private struct RampPoint
+        {
+            public float Time;
+            public Color Value;
+            public int Mode;
+        }
+
+        private static RampPoint[] PreviousRampPoints(HEU_ParameterUICache cache, HEU_ParameterModifier pending)
+        {
+            bool color = cache._parameterData.IsColorRamp();
+            var rows = cache._childrenCache;
+            int stride = color ? 4 : 2;
+            var points = new RampPoint[pending == null ? rows.Count / 3 : pending._rampModes.Length];
+            for (int i = 0; i < points.Length; ++i)
+            {
+                if (pending == null)
+                {
+                    points[i].Time = rows[i * 3]._primaryValue.FloatArrayValue[0];
+                    var value = rows[i * 3 + 1]._primaryValue;
+                    points[i].Value = color ? value.ColorValue : new Color(value.FloatArrayValue[0], 0, 0);
+                    points[i].Mode = rows[i * 3 + 2]._primaryValue.IntArrayValue[0];
+                }
+                else
+                {
+                    int offset = i * stride;
+                    float[] data = pending._rampValues;
+                    points[i].Time = data[offset];
+                    points[i].Value = color ? new Color(data[offset + 1], data[offset + 2], data[offset + 3])
+                        : new Color(data[offset + 1], 0, 0);
+                    points[i].Mode = pending._rampModes[i];
+                }
+            }
+            return points;
+        }
+
         // Unity gives us sorted keys, not persistent point IDs. Reserve stationary
         // points before matching moved ones, and never reuse an old row.
-        private static int[] MatchRampRows(List<HEU_ParameterUICache> rows, Keyframe[] keys,
+        private static int[] MatchRampRows(RampPoint[] points, Keyframe[] keys,
             GradientColorKey[] colors, Dictionary<float, int> original)
         {
             int count = keys != null ? keys.Length : colors.Length;
-            int previous = rows.Count / 3;
+            int previous = points.Length;
             var matches = new int[count];
             var used = new bool[previous];
             for (int i = 0; i < count; ++i)
@@ -1947,20 +1997,20 @@ namespace HoudiniEngineUnity
                     for (int j = 0; j < previous; ++j)
                     {
                         if (used[j]) continue;
-                        var value = rows[j * 3 + 1]._primaryValue;
+                        Color value = points[j].Value;
                         double delta;
                         if (keys != null)
                         {
-                            double diff = (double)keys[i].value - value.FloatArrayValue[0];
+                            double diff = (double)keys[i].value - value.r;
                             delta = diff * diff;
                         }
                         else
                         {
-                            Color diff = colors[i].color - value.ColorValue;
+                            Color diff = colors[i].color - value;
                             delta = diff.r * diff.r + diff.g * diff.g + diff.b * diff.b;
                         }
                         if (pass == 0 && delta != 0) continue;
-                        double dx = (double)time - rows[j * 3]._primaryValue.FloatArrayValue[0];
+                        double dx = (double)time - points[j].Time;
                         double distance = dx * dx + delta;
                         if (distance < bestDistance)
                         {
@@ -1976,6 +2026,32 @@ namespace HoudiniEngineUnity
             return matches;
         }
 
+        private void RestoreLastGraph(HEU_ParameterData ramp, HEU_ParameterModifier pending, RampPoint[] points)
+        {
+            if (pending == null)
+            {
+                _parameters.RestoreRampPreview(ramp);
+                return;
+            }
+
+            // Reject an empty or invalid graph without discarding earlier uncooked keys.
+            if (ramp.IsColorRamp())
+            {
+                var keys = new GradientColorKey[points.Length];
+                for (int i = 0; i < points.Length; ++i)
+                    keys[i] = new GradientColorKey(points[i].Value, points[i].Time);
+                ramp._gradient.colorKeys = keys;
+            }
+            else
+            {
+                var keys = new Keyframe[points.Length];
+                for (int i = 0; i < points.Length; ++i)
+                    keys[i] = new Keyframe(points[i].Time, points[i].Value.r);
+                ramp._animCurve.keys = keys;
+                HEU_HAPIUtility.SetAnimationCurveTangentModes(ramp._animCurve, new List<int>(pending._rampModes));
+            }
+        }
+
         private void UpdateRampFromGraph(HEU_ParameterUICache cache, bool gradientModeChanged = false)
         {
             HEU_ParameterData ramp = cache._parameterData;
@@ -1984,7 +2060,10 @@ namespace HoudiniEngineUnity
             GradientColorKey[] colors = color ? gradient.colorKeys : null;
             Keyframe[] keys = color ? null : ramp._animCurve.keys;
             int count = color ? colors.Length : keys.Length;
-            int previous = ramp._parmInfo.instanceCount;
+            int nativeCount = ramp._parmInfo.instanceCount;
+            var pending = PendingRampSnapshot(ramp);
+            var points = PreviousRampPoints(cache, pending);
+            int previous = points.Length;
             int stride = color ? 4 : 2;
             var values = new float[count * stride];
             var modes = new int[count];
@@ -1995,10 +2074,10 @@ namespace HoudiniEngineUnity
             var original = new Dictionary<float, int>();
             for (int i = 0; i < previous; ++i)
             {
-                float time = rows[i * 3]._primaryValue.FloatArrayValue[0];
+                float time = points[i].Time;
                 if (original.ContainsKey(time))
                 {
-                    _parameters.RestoreRampPreview(ramp);
+                    RestoreLastGraph(ramp, pending, points);
                     return;
                 }
                 original.Add(time, i);
@@ -2006,11 +2085,11 @@ namespace HoudiniEngineUnity
 
             if (count == 0)
             {
-                _parameters.RestoreRampPreview(ramp);
+                RestoreLastGraph(ramp, pending, points);
                 return;
             }
 
-            int[] matches = MatchRampRows(rows, keys, colors, original);
+            int[] matches = MatchRampRows(points, keys, colors, original);
             // The native editor provides keys, not an insertion/paste event. Only
             // infer a single insertion when all original positions are still present.
             bool insertion = previous > 0 && count == previous + 1 && !gradientModeChanged;
@@ -2027,12 +2106,12 @@ namespace HoudiniEngineUnity
                 float time = color ? colors[i].time : keys[i].time;
                 if (float.IsNaN(time) || float.IsInfinity(time) || (i > 0 && time <= values[offset - stride]))
                 {
-                    _parameters.RestoreRampPreview(ramp);
+                    RestoreLastGraph(ramp, pending, points);
                     return;
                 }
                 values[offset] = time;
                 int oldIndex = matches[i];
-                int oldMode = oldIndex < 0 ? -1 : rows[oldIndex * 3 + 2]._primaryValue.IntArrayValue[0];
+                int oldMode = oldIndex < 0 ? -1 : points[oldIndex].Mode;
                 if (color)
                 {
                     for (int c = 0; c < 3; ++c) values[offset + 1 + c] = colors[i].color[c];
@@ -2047,21 +2126,28 @@ namespace HoudiniEngineUnity
                         ? oldMode : HEU_HAPIUtility.TangentModeToHoudiniRampInterpolation(tangent);
                 }
                 if (insertion && oldIndex < 0)
-                    modes[i] = InheritedRampMode(cache, time);
+                    modes[i] = InheritedRampMode(points, time);
             }
 
-            if (count != previous)
+            // Replace, never append, the operation for this graph. The delta is
+            // always relative to Houdini, even after several adds and deletes.
+            if (pending != null || count != nativeCount)
             {
-                // One queued operation carries the entire snapshot through the resize.
-                int first = ramp._parmInfo.instanceStartOffset + Math.Min(previous, count);
-                var action = count > previous ? HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT
-                    : HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE;
                 Undo.RecordObject(_parameters, "Resize ramp");
-                var modifier = AddMultiParmModifierProperty(action, ramp._unityIndex, first, Math.Abs(count - previous));
-                modifier._rampValues = values;
-                modifier._rampModes = modes;
+                if (pending != null) _parameterModifiers.Remove(pending);
                 EditorUtility.SetDirty(_parameters);
-                return;
+                if (count != nativeCount)
+                {
+                    int first = ramp._parmInfo.instanceStartOffset + Math.Min(nativeCount, count);
+                    var action = count > nativeCount ? HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT
+                        : HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE;
+                    var modifier = AddMultiParmModifierProperty(action, ramp._unityIndex, first, Math.Abs(count - nativeCount));
+                    modifier._isRampSnapshot = true;
+                    modifier._rampValues = values;
+                    modifier._rampModes = modes;
+                    return;
+                }
+                // Back to the native count: upload as ordinary row changes.
             }
 
             for (int i = 0; i < count; ++i)
