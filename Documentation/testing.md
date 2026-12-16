@@ -1,5 +1,67 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Ramp 01 — Inspector change checks and layout
+
+- [ ] Open an HDA with both ramps. Repaint and scroll without editing; check the gradient rows stay visible and no cook is triggered. Edit a color, change the gradient mode and verify an unrelated slider still cooks.
+- [ ] Use + and x on both ramps with several keys. Check the Console for layout errors and verify controls below the ramps still respond.
+
+## Ramp 02 — Empty and single-point ramps
+
+- [ ] On both ramps, use x to go from two points to one. Verify x is disabled, + remains active and the Console stays clear. Try deleting all keys in the float curve editor; verify the preview restores from the rows. Check that an ordinary multiparm still clears to zero.
+- [ ] Set the lone point to 0, 0.5 and 1 in separate trials. Press +. Expect a matching value/color at 0.5, 0.75 and 0.5 respectively. Verify the gradient appears with two rows and hides with one.
+
+## Ramp 03 — Ramp layout validation
+
+- [ ] Load, duplicate, save and reopen an HDA containing float and color ramps plus an ordinary multiparm. Verify all rows appear, including after recook and rebuild. Insert a middle key; no incomplete-data warning should appear for a normal edit.
+- [ ] With a debugger on a disposable HDA, remove a child ID or substitute an invalid index before ramp setup. Confirm only the affected ramp shows a warning, unrelated controls work, and a fresh valid cook restores editing.
+
+## Ramp 04 — Graph synchronization (Unity verification pending)
+
+- [ ] On Decoration Distribution, start at positions 0, 0.17 and 1. Insert between 0.17 and 1. Confirm four rows, no false overlap warning and a matching cook. Delete the inserted point, then insert and delete at both ends.
+- [ ] Paste a curve with more keys, then fewer. Move a surviving point while deleting others in one edit. Compare each position and value after recook. Repeat with color keys and RGB values. Keep a second ramp as a control.
+- [ ] Give two rows the same position numerically. If Houdini retains them, both must remain editable; separate the positions and recook to restore the graph. Check that + between identical positions does not insert a duplicate.
+- [ ] Cross two keys, try deleting the entire curve and repeat edits without closing the popup. Check the final point survives, no stale preview warning appears and the Console reports no failed writes.
+
+## Ramp 05 — HAPI writes and recovery (Unity verification pending)
+
+- [ ] On float and color ramps use + at the first, middle and last rows. Check the midpoint and value or RGB after cook. Remove the inserted row and verify unrelated parameters and another ramp are unchanged.
+- [ ] Paste larger and smaller curves, drag one point without resizing, then edit a numeric position and interpolation. Confirm the graph, rows and output agree. Try an ordinary multiparm Clear and asset drop.
+- [ ] Debugger or mock session: reject an insert, reject a second removal, and fail a value or interpolation write after resizing. Check that no dependent writes follow except recovery, the warning identifies the ramp and operation, and the next successful cook refreshes the rows. Compare against the original ramp when recovery succeeds.
+- [ ] Return invalid offsets or a mismatched live count. Verify no writes use those offsets. Fail a recovery call and verify a separate restoration warning and no repeated modifier on recook.
+
+## Ramp 09 — Cache uploaded colors after successful writes
+
+- [ ] Change a color key and standalone RGB and RGBA controls. Check the cooked colors and verify an unchanged second upload does not resend the color.
+
+## Ramp 05B — Isolate invalid ramp rows during comparison and upload
+
+- [ ] On a disposable asset, invalidate one ramp child index in the debugger. Edit another ramp and a normal slider. Check both reach Houdini, the bad ramp is skipped and a valid recook restores it. Separately change the native storage size and check the stale upload is rejected.
+
+## Ramp 07A — Keep ramp dropdowns and graph interpolation in sync
+
+- [ ] Disable automatic cooking. Change a right tangent from Linear to Constant. Close and reopen the popup and check the dropdown. Change the dropdown back, verify the graph, then cook. Repeat with gradient mode and individual color rows.
+
+## Ramp 07B — Match each moved ramp key to at most one original row
+
+- [ ] Set different smooth modes on adjacent points. Drag either across its neighbor and back, including with equal values. Repeat with a color ramp and verify the modes after recook. Change a right tangent explicitly and verify it takes precedence.
+
+## Ramp 08 — Inherit interpolation on single-point insertion
+
+- [ ] On float and color ramps with mixed modes, insert before, between and after existing keys. Compare + with the graph, test a lone point and a multi-key paste, then verify the results after recook.
+
+## Manual Recook — pending graph edits (Unity verification pending)
+
+- [ ] Disable Auto Cook on Parameter Change. Start with three float keys. Add two, move the second new key, delete an original interior key. Keep editing without closing the popup. Other parameters should remain visible; only this ramp's rows are deferred. Output must stay unchanged until Recook.
+- [ ] Change an unrelated slider, close the popup, reselect the HDA and press Recook once. Verify four keys, positions, values, modes, slider and output. Recook again: no extra key or reset.
+- [ ] Delete two points before Recook. Then in a separate run remove one and add a different one (same net count). Verify the final graph and numeric rows after each cook.
+- [ ] Resize a float and a color ramp before one Recook. Check both, including RGB. Try deleting all float keys while a resize is pending: the last valid graph should return.
+- [ ] Re-enable auto-cook. Check popup inserts/deletes, numeric +/x, ordinary multiparm Clear and asset drops.
+
+## Ramp editor focus — Unity verification pending
+
+- [ ] With auto-cook enabled, open a float ramp once. Drag a key, release, wait for the cook and drag again without reopening. Insert and delete a key. Confirm both the popup and the output continue updating. Repeat with a gradient and with Session Sync on and off.
+- [ ] Try an HDA with an editable scene curve. Click the Scene view and check its keyboard tools and projection direction. With the Scene tab closed, selecting an HDA should not open a Scene tab.
+
 ## Instance cleanup — Unity verification pending
 
 - [ ] Start clean. Scatter 10 prefab points with `unity_instance_suffix` and nested `unity_instance_parent`. Edit the distribution ramp repeatedly, then an ordinary count parameter. After each cook compare the instance count to the source points and check for duplicate output roots or groups.

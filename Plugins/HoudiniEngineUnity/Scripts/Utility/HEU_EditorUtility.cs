@@ -1400,11 +1400,8 @@ namespace HoudiniEngineUnity
         public static void RepaintScene()
         {
 #if UNITY_EDITOR
-            EditorWindow view = EditorWindow.GetWindow<SceneView>();
-            if (view != null)
-            {
-                view.Repaint();
-            }
+            // Repainting after a Session Sync cook must not take focus from a popup.
+            SceneView.RepaintAll();
 #endif
         }
 

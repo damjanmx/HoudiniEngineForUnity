@@ -13,6 +13,56 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ## 1. Cumulative changelog
 
+### Ramp 01 — Inspector change checks and layout
+
+The color ramp updates from the gradient editor only on a reported change. Both ramp types close their layout rows before leaving the + and x handlers.
+
+### Ramp 02 — Empty and single-point ramps
+
+Houdini rejects deletion of the last ramp point. The final x is disabled, deleting the entire float curve restores its preview, and queued removals stop at one. Add First Point is a recovery control for an already empty ramp. With one point, + copies its value or color halfway toward the farther endpoint. The gradient editor appears once there are two color points.
+
+### Ramp 03 — Ramp layout validation
+
+Validate point counts, child references, row numbering, field types and scalar arrays before constructing the preview and UI. An incomplete ramp displays a warning instead of exposing partial controls. The check does not compare Unity graph key counts to Houdini row counts.
+
+### Ramp 04 — Graph synchronization
+
+Float and color graph edits use the complete set of keys. When the count changes, the plugin adjusts the end of the list and writes the edited rows using refreshed Houdini parameter offsets. A moved key no longer determines how many points are deleted. If Unity cannot display all stored positions, edit the numeric rows and recook. The + button skips an occupied midpoint.
+
+### Ramp 05 — HAPI write validation and recovery
+
+The + button queues the new row and its values together. Structural edits validate the live ramp and point range before resizing, then resolve fresh offsets before writing values. Normal uploads check cached ramp offsets against node storage bounds. A failed edit stops dependent writes to that ramp and reports the failed operation and point when known.
+
+Recovery is best effort: the plugin reverses completed structural changes and restores saved values after a failed graph resize where possible. Houdini may also reject recovery. The next successful cook rebuilds the Inspector from Houdini. Check the Console and the resulting rows before retrying.
+
+### Ramp 09 — Cache uploaded colors after successful writes
+
+Color uploads copy the new RGB or RGBA channels into the parameter cache, including color ramp values.
+
+### Ramp 05B — Isolate invalid ramp rows during comparison and upload
+
+With stable storage sizes an invalid ramp is skipped by parent ID, leaving other parameters editable. If native storage sizes change, cached offsets are unsafe and the upload waits for regeneration.
+
+### Ramp 07A — Keep ramp dropdowns and graph interpolation in sync
+
+Ramp menus read the current point value. A graph edit updates the corresponding menu and a menu edit refreshes the preview even before cooking.
+
+### Ramp 07B — Match each moved ramp key to at most one original row
+
+Stationary positions are reserved first. Remaining points match by float value or RGB and proximity. With equal point counts, remaining moves use proximity. Simultaneous ambiguous edits are best effort; use the dropdowns to verify Houdini-only modes.
+
+### Ramp 08 — Inherit interpolation on single-point insertion
+
+Both + buttons and a single added graph key use the previous mode in position order, or the earliest mode before the first key. A graph paste preserving all positions plus one new key is indistinguishable from insertion. Multiple new keys retain graph defaults.
+
+### Manual Recook — pending graph edits
+
+With auto-cook off, keep editing the curve or gradient after adding or removing keys. Only the resized ramp’s numeric rows wait for Recook. Each popup update replaces that ramp’s pending graph. Returning to the original count cancels the resize and applies the final values to existing rows. Recook uploads changed fields before the layout changes, then applies the pending graphs. Numeric +/x and ordinary multiparm layout changes still use the original Inspector lock.
+
+### Ramp editor focus
+
+Session Sync repaints existing Scene views without requesting focus. Inspector and scene-curve editor initialization no longer activate a Scene view. Click the Scene view before using scene-curve keyboard shortcuts. No change to cook timing.
+
 ### Instance cleanup on recook
 
 Point instances are removed using their recorded GameObjects instead of matching an `_Instance` suffix. Cleanup keeps source prefabs and instance input overrides. Generated split groups are tracked like `unity_instance_parent` groups, so adding an unrelated sibling no longer changes where split instances go. Manual objects outside generated groups are not selected for instance cleanup by name. Generated groups and their contents are replaced on recook.

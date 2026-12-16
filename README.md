@@ -42,6 +42,18 @@ s@unity_path = "environment/props/sphere_01";
 
 Primitives sharing a path form the same mesh output. Give different paths to objects that need different object-level properties. Shared parent paths are reused within the same output part.
 
+## Ramp Inspector
+
+With auto-cook off, edit multiple keys in the curve or gradient popup, then press **Recook** once. Other parameters remain available while the resized ramp’s numeric rows wait for Recook.
+
+Float and color ramps keep at least one point. The last point’s x button is disabled. With one point, + copies its value or color to a distinct position. Use the numeric row for a single color point; the gradient editor appears with two points. Graph edits synchronize the full set of keys, including multi-key insertions and deletions. If overlapping positions prevent graph editing, separate them in the numeric rows and recook. Failed structural edits stop further writes to that ramp and attempt to restore its previous points. Check the Console and the recooked rows if a write fails. See the [ramp checks](Documentation/testing.md) for Unity verification.
+
+Scene refreshes and Inspector initialization no longer request Scene view focus while editing ramps.
+
+Ramp dropdowns reflect graph edits before cooking. Moving a key across another keeps its interpolation when the original point can be identified. Identical or simultaneous edits can be ambiguous; check the dropdowns for exact Houdini modes.
+
+Use **+** or insert a single graph key to copy the preceding point’s interpolation (the first point’s if inserted before it). A paste adding one key while retaining all original positions looks like a single insertion. Bulk edits use the graph’s modes for unmatched points. Changing the global gradient mode applies to all color keys.
+
 ## Instance cleanup on recook
 
 Recooking replaces tracked prefab copies and generated groups even when instance names or paths change. No new attributes are required. If an older plugin already left untracked duplicates, rebuild once before testing.

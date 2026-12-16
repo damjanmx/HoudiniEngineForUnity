@@ -2953,10 +2953,19 @@ namespace HoudiniEngineUnity
                     return false;
                 }
 
-                // Do parameter modifiers first. These change number of parameters (eg. multiparm).
-                // If there are no modifiers, we can upload any changes to the actual values.
                 if (_parameters.HasModifiersPending())
                 {
+                    // Upload changed fields while the original offsets are still valid.
+                    // After resizing, only ProcessModifiers can resolve the live ramp rows.
+                    if (_parameters.ParameterModifiers.Exists(edit => edit._isRampSnapshot))
+                    {
+                        if (!_parameters.UploadValuesToHoudini(session, this, true, bForceUploadInputs))
+                        {
+                            HEU_Logger.LogWarning("Could not upload parameters before resizing the ramp. Recook cancelled.");
+                            return false;
+                        }
+                        bParamsUpdated = true;
+                    }
                     _parameters.ProcessModifiers(session);
                 }
                 else

@@ -72,8 +72,6 @@ namespace HoudiniEngineUnity
         // Draws UI for instance inputs
         private HEU_InstanceInputUI _instanceInputUI;
 
-        private SceneView _sceneView;
-
         //	GUI CONTENT -----------------------------------------------------------------------------------------------
 
         private static Texture2D _reloadhdaIcon;
@@ -154,8 +152,6 @@ namespace HoudiniEngineUnity
                 "Safe duplication of this asset to create an exact copy. The asset is duplicated in Houdini. All data is copied over.");
             _resetParamContent = new GUIContent("  Reset All", _resetParamIcon,
                 "Reset all parameters, materials, and inputs to their HDA default values, clear cache, reload HDA, cook, and generate output.");
-
-            _sceneView = UnityEditor.EditorWindow.GetWindow<SceneView>();
 
             // Get the root gameobject, and the HDA bound to it
             _houdiniAssetRoot = target as HEU_HoudiniAssetRoot;
@@ -718,6 +714,8 @@ namespace HoudiniEngineUnity
 
                             if (!bSkipAutoCook && GUILayout.Button(_recookhdaContent, _mainButtonStyle))
                             {
+                                // A manual Recook must upload edits even after a no-upload request.
+                                assetObject.FindProperty("_uploadParameters").boolValue = true;
                                 pendingBuildAction = HEU_HoudiniAsset.AssetBuildAction.COOK;
                                 bSkipAutoCook = true;
                             }
@@ -1244,12 +1242,13 @@ namespace HoudiniEngineUnity
                                 label: "Project Direction To Scene View",
                                 tooltip: "Project the curve points according to the scene view.");
 
-                            bool curveToSceneView = projectCurveToSceneViewProperty.boolValue;
+                            SceneView sceneView = SceneView.lastActiveSceneView;
+                            bool curveToSceneView = projectCurveToSceneViewProperty.boolValue && sceneView != null;
                             Vector3 projectDir = Vector3.down;
 
-                            if (curveToSceneView && _sceneView != null)
+                            if (curveToSceneView)
                             {
-                                Quaternion sceneRot = _sceneView.rotation;
+                                Quaternion sceneRot = sceneView.rotation;
 
                                 if (sceneRot != Quaternion.identity)
                                 {
