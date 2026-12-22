@@ -2956,12 +2956,12 @@ namespace HoudiniEngineUnity
                 if (_parameters.HasModifiersPending())
                 {
                     // Upload changed fields while the original offsets are still valid.
-                    // After resizing, only ProcessModifiers can resolve the live ramp rows.
-                    if (_parameters.ParameterModifiers.Exists(edit => edit._isRampSnapshot))
+                    // Never upload cached field offsets between pending list or ramp edits.
+                    if (_parameters.ParameterModifiers.Exists(edit => edit._isRampSnapshot || edit._isListEdit))
                     {
                         if (!_parameters.UploadValuesToHoudini(session, this, true, bForceUploadInputs))
                         {
-                            HEU_Logger.LogWarning("Could not upload parameters before resizing the ramp. Recook cancelled.");
+                            HEU_Logger.LogWarning("Could not upload parameters before changing the list or ramp. Recook cancelled.");
                             return false;
                         }
                         bParamsUpdated = true;

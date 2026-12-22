@@ -1,5 +1,11 @@
 # Multiparm asset drag and drop
 
+## Manual Recook
+
+With **Cook Triggers → Parameter Change** off, the count and rows show the last cooked layout. Dropped filenames appear below the list. Drop again to append more; each drop deduplicates its own paths. You can edit existing weights and other parameters before pressing **Recook**. New rows receive their default weights at that point.
+
+Count changes, +, x and Clear also wait for Recook. While a list change is pending, its row and count buttons are locked. **Cancel Pending List Changes** discards that list’s queued layout change, including any pending drops, and keeps your edits to existing fields. Independent lists can each have pending changes.
+
 ## Clearing a list
 
 Press **Clear** beside the count to remove all entries, including empty rows and their weights. The count becomes zero after cooking. Other lists keep their entries. Setting the count to zero has the same effect.

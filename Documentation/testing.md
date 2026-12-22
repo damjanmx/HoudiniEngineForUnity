@@ -233,7 +233,9 @@ Use two independent multiparms with one scalar heuassetpath field and a Weight f
 - [ ] **MULTI-02** Drop into a populated list: append entries and preserve existing values.
 - [ ] **MULTI-03** New Weight values use HDA defaults; the other multiparm remains unchanged.
 - [ ] **MULTI-04** Folder and scene-object drops are ignored. Duplicate paths within one batch produce one entry; a later batch can add the same asset again.
-- [ ] **MULTI-05** Automatic cooking applies the batch; with automatic cooking off, Recook applies it.
+- [ ] **MULTI-05** With Parameter Change off, edit Weight, drop three prefabs then two more onto the same list. Check five pending filenames, original rows, other parameters and unchanged output. Edit a slider and drop into a second list. Recook once: check both lists, weights, slider and defaults. Recook again: no duplicates.
+- [ ] **MULTI-05A** Drop into an empty list. Cancel the pending edits and verify nothing is added on Recook. Repeat with row +, x, count and Clear; check the Inspector stays visible and no GUILayout errors appear.
+- [ ] **MULTI-05B** With Parameter Change off, resize a ramp and drop assets in either order, then Recook. Verify both changes. Re-enable Parameter Change and check automatic drops and row edits.
 - [ ] **MULTI-06** Ordinary add/remove/Clear controls still work afterward.
 - [ ] **MULTI-07** Unsupported empty multiparm templates warn and roll back their new entries without removing old entries.
 - [ ] **MULTI-08** Save/reopen: assigned paths remain correct.

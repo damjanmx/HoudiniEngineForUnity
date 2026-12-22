@@ -73,6 +73,11 @@ Previously orphaned copies and legacy split containers may require one Rebuild. 
 
 Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
 
+### Multiparm edits with Parameter Change off — 22 December 2026
+
+- Keep cooked rows and unrelated parameters visible during list edits. Review pending filenames, append another batch or cancel the pending layout change per list.
+- Upload edited values before applying list or graph resizes, and close row layout groups on + and x.
+
 ### Multiparm Clear — 15 December 2026
 
 Clear and setting the count to zero now remove rows from last to first using the HDA’s starting index. This fixes zero-based lists that could retain prefab entries.

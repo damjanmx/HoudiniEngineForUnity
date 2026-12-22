@@ -514,10 +514,9 @@ namespace HoudiniEngineUnity
                         "Parameters haven't been generated or failed to generate.\nPlease Recook or Rebuild to regenerate them!",
                         GUILayout.MinHeight(35));
                 }
-                else if (_parameters.RequiresRegeneration || _parameterModifiers.Exists(edit => !edit._isRampSnapshot))
+                else if (_parameters.RequiresRegeneration || _parameterModifiers.Exists(edit => !edit._isRampSnapshot && !edit._isListEdit))
                 {
-                    // Skip drawing parameters if there pending changes. 
-                    // Cooking needs to happen before we let the user manipulate UI further.
+                    // Other modifiers still require a full layout refresh.
                     EditorGUILayout.LabelField("Parameters have changed.\nPlease Recook to upload them to Houdini!",
                         GUILayout.MinHeight(35));
                 }
@@ -1412,7 +1411,11 @@ namespace HoudiniEngineUnity
             }
             else
             {
-                // Non-ramp multiparams
+                // Only the cooked rows have valid HAPI fields. Display pending changes
+                // separately and lock index-based actions until the layout is refreshed.
+                var pending = _parameterModifiers.Find(edit =>
+                    edit._isListEdit && edit.ParameterIndex == parameterData._unityIndex);
+                bool lockLayout = pending != null;
 
                 int numInstances = parameterData._parmInfo.instanceCount;
                 int oldNumInstances = numInstances;
@@ -1422,12 +1425,13 @@ namespace HoudiniEngineUnity
                 GUILayout.BeginVertical(EditorStyles.helpBox);
                 {
                     // Show the top level information for a MultiParam:
-                    ///	MultiParam Label [number of instances]  +  -  Clear
-                    GUILayout.BeginHorizontal();
+                    using (new EditorGUI.DisabledScope(lockLayout))
+                    using (new EditorGUILayout.HorizontalScope())
                     {
                         EditorGUILayout.PrefixLabel(new GUIContent(parameterData._labelName,
                             GetFormattedTooltip(parameterData)));
-                        numInstances = EditorGUILayout.DelayedIntField(numInstances);
+                        int requested = EditorGUILayout.DelayedIntField(numInstances);
+                        if (!lockLayout) numInstances = Math.Max(0, requested);
 
                         if (GUILayout.Button("+"))
                         {
@@ -1442,73 +1446,106 @@ namespace HoudiniEngineUnity
                             numInstances = 0;
                         }
                     }
-                    GUILayout.EndHorizontal();
 
                     // If number of instances have changed, add the modifier to handle it after UI is drawn
                     if (numInstances == 0 && oldNumInstances > 0)
                     {
                         // Notify to clear all instances
-                        AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR,
+                        QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR,
                             parameterData._unityIndex, 0, 0);
                     }
                     else if (oldNumInstances > numInstances)
                     {
                         // Notify to remove last set of instances
                         int removeNum = (oldNumInstances - numInstances);
-                        AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
+                        QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
                             parameterData._unityIndex, instanceStartOfset + numInstances, removeNum);
                     }
                     else if (oldNumInstances < numInstances)
                     {
                         // Notify to insert new instances at end
-                        AddMultiParmModifierProperty(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                        QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
                             parameterData._unityIndex, instanceStartOfset + oldNumInstances,
                             (numInstances - oldNumInstances));
                     }
-                    else if (numInstances == parameterData._parmInfo.instanceCount)
+                    // Committing a delayed count can coincide with a click or drop.
+                    bool countChanged = numInstances != oldNumInstances;
+                    // Draw the current cooked layout even on the event that queued an edit.
+                    if (paramUICache._childrenCache != null)
                     {
-                        // As long as number of instances haven't changed, we can draw them
-
                         for (int i = 0; i < paramUICache._childrenCache.Count; ++i)
                         {
                             HEU_ParameterUICache childUICache = paramUICache._childrenCache[i];
-                            GUILayout.BeginHorizontal();
+                            using (new EditorGUILayout.HorizontalScope())
                             {
-                                // TODO: Note bug #85329 regarding nested multiparm add/remove
                                 if (childUICache._paramIndexForInstance == 0)
                                 {
-                                    if (GUILayout.Button("x", GUILayout.Width(_multiparmPlusMinusWidth)))
+                                    using (new EditorGUI.DisabledScope(lockLayout || countChanged))
                                     {
-                                        // Notify to remove this instance
-                                        AddMultiParmModifierProperty(
-                                            HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
-                                            parameterData._unityIndex, childUICache._instanceIndex, 1);
-
-                                        break;
-                                    }
-                                    else if (GUILayout.Button("+", GUILayout.Width(_multiparmPlusMinusWidth)))
-                                    {
-                                        // Notify to insert new instance before this one
-                                        AddMultiParmModifierProperty(
-                                            HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
-                                            parameterData._unityIndex, childUICache._instanceIndex, 1);
-
-                                        break;
+                                        if (GUILayout.Button("x", GUILayout.Width(_multiparmPlusMinusWidth)))
+                                        {
+                                            QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_REMOVE,
+                                                parameterData._unityIndex, childUICache._instanceIndex, 1);
+                                        }
+                                        else if (GUILayout.Button("+", GUILayout.Width(_multiparmPlusMinusWidth)))
+                                        {
+                                            QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                                                parameterData._unityIndex, childUICache._instanceIndex, 1);
+                                        }
                                     }
                                 }
+                                DrawParamUICache(childUICache);
                             }
-                            DrawParamUICache(childUICache);
-
-                            GUILayout.EndHorizontal();
                         }
                     }
-                    DrawMultiParmAssetDropArea(parameterData);
+                    if (pending != null) DrawPendingListEdit(pending);
+                    if (!countChanged && (pending == null || HasDroppedAssets(pending)))
+                        DrawMultiParmAssetDropArea(parameterData, pending);
                 }
                 GUILayout.EndVertical();
             }
         }
 
-        private void DrawMultiParmAssetDropArea(HEU_ParameterData multiparm)
+        private HEU_ParameterModifier QueueListEdit(HEU_ParameterModifier.ModifierAction action,
+            int parameterIndex, int instanceIndex, int count)
+        {
+            Undo.RecordObject(_parameters, "Edit multiparm");
+            var edit = AddMultiParmModifierProperty(action, parameterIndex, instanceIndex, count);
+            edit._isListEdit = true;
+            EditorUtility.SetDirty(_parameters);
+            GUI.changed = true;
+            return edit;
+        }
+
+        private static bool HasDroppedAssets(HEU_ParameterModifier edit)
+        {
+            return edit.AssetPaths != null && edit.AssetPaths.Length > 0;
+        }
+
+        private void DrawPendingListEdit(HEU_ParameterModifier edit)
+        {
+            bool dropped = HasDroppedAssets(edit);
+            string operation = edit._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_CLEAR
+                ? "Clear all entries"
+                : (edit._action == HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT ? "Add " : "Remove ")
+                    + edit.ModifierValue + (edit.ModifierValue == 1 ? " entry" : " entries")
+                    + " at index " + edit.InstanceIndex;
+            EditorGUILayout.HelpBox("Pending: " + operation + ". Press Recook to apply.", MessageType.Info);
+            if (dropped)
+            {
+                foreach (string path in edit.AssetPaths)
+                    EditorGUILayout.LabelField(new GUIContent(System.IO.Path.GetFileName(path), path));
+            }
+            if (GUILayout.Button("Cancel Pending List Changes"))
+            {
+                Undo.RecordObject(_parameters, "Cancel multiparm edit");
+                _parameterModifiers.Remove(edit);
+                EditorUtility.SetDirty(_parameters);
+                GUI.changed = true;
+            }
+        }
+
+        private void DrawMultiParmAssetDropArea(HEU_ParameterData multiparm, HEU_ParameterModifier pending)
         {
             // Empty multiparms have no child metadata until an instance is inserted.
             // The session-side batch validates their template before assigning any paths.
@@ -1543,7 +1580,7 @@ namespace HoudiniEngineUnity
                 "Append one entry per Project asset. Requires one scalar asset-path field per entry."),
                 EditorStyles.helpBox);
             Event evt = Event.current;
-            if (!GUI.enabled || _parameterModifiers.Count > 0 || !dropRect.Contains(evt.mousePosition)
+            if (!GUI.enabled || !dropRect.Contains(evt.mousePosition)
                 || (evt.type != EventType.DragUpdated && evt.type != EventType.DragPerform)) return;
 
             List<string> paths = new List<string>();
@@ -1560,10 +1597,19 @@ namespace HoudiniEngineUnity
             if (evt.type == EventType.DragPerform && paths.Count > 0)
             {
                 DragAndDrop.AcceptDrag();
-                HEU_ParameterModifier modifier = AddMultiParmModifierProperty(
-                    HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT, multiparm._unityIndex,
-                    multiparm._parmInfo.instanceStartOffset + multiparm._parmInfo.instanceCount, paths.Count);
-                modifier.AssetPaths = paths.ToArray();
+                if (pending == null)
+                {
+                    pending = QueueListEdit(HEU_ParameterModifier.ModifierAction.MULTIPARM_INSERT,
+                        multiparm._unityIndex, multiparm._parmInfo.instanceStartOffset + multiparm._parmInfo.instanceCount,
+                        paths.Count);
+                }
+                else
+                {
+                    Undo.RecordObject(_parameters, "Append multiparm assets");
+                    paths.InsertRange(0, pending.AssetPaths);
+                    pending.ModifierValue = paths.Count;
+                }
+                pending.AssetPaths = paths.ToArray();
                 EditorUtility.SetDirty(_parameters);
                 GUI.changed = true;
             }

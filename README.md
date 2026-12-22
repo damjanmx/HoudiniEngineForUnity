@@ -68,6 +68,8 @@ Packed instances retain source prototype materials and collision geometry; this 
 
 ## Multiparm asset drag and drop
 
+With **Parameter Change** off, review pending filenames below the existing rows. Drop more assets or cancel the pending list changes. Press **Recook** to create the new rows.
+
 Drag several Project assets onto a multiparm’s **Drop assets here to add entries** area to append one entry per asset path. Press **Clear** to remove every row in that list, including its weights. Each list is independent; other fields use their HDA defaults. Supports one scalar `heuassetpath` string field per entry. See [usage and limitations](Documentation/MULTIPARM_ASSET_DROP_README.md).
 
 ## Component profiles
