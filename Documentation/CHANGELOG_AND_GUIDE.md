@@ -69,6 +69,10 @@ Point instances are removed using their recorded GameObjects instead of matching
 
 Previously orphaned copies and legacy split containers may require one Rebuild. Unity verification pending.
 
+### Instance Inputs — 22 December 2026
+
+**INSTANCE INPUTS** starts collapsed on new HDAs. Existing HDAs keep their saved foldout state.
+
 ### Input node headings — 15 December 2026
 
 Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.

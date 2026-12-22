@@ -401,6 +401,8 @@ Record whether manual Reimport fixes them, whether the target came from Project 
 
 ## Instance Inputs — 13 October 2026
 
+- [ ] On a fresh HDA with instances, verify **INSTANCE INPUTS** starts collapsed. Expand it, recook, and verify it stays open. Existing saved foldout states should be preserved.
+
 New Instance Inputs override lists now start empty. They no longer automatically add the original source object as an override. The generated instances continue using the source specified by the HDA when no overrides are present. Add an override manually when you want to substitute another object.
 
 The default-slot feature for Input Nodes remains unchanged: newly created input nodes still start with one slot. Existing saved instance override entries are preserved; remove unwanted entries manually or use a fresh HDA instance to check the new default.
