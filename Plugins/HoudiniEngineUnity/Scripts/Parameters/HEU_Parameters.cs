@@ -2675,8 +2675,8 @@ namespace HoudiniEngineUnity
         private void ProcessAssetDrop(HEU_SessionBase session, HEU_ParameterData parameter,
             HEU_ParameterModifier modifier)
         {
-            // Preserve pending edits to existing entries before changing the parameter layout.
-            if (!UploadValuesToHoudini(session, ParentAsset))
+            // Inspector batches already uploaded all fields before the first layout change.
+            if (!modifier._isListEdit && !UploadValuesToHoudini(session, ParentAsset))
             {
                 HEU_Logger.LogWarning("Unable to upload existing values; asset drop was cancelled.");
                 return;
@@ -2929,7 +2929,16 @@ namespace HoudiniEngineUnity
             // HAPI metadata is refreshed after the cook, not between queued removals.
             var rampCounts = new Dictionary<int, int>();
             var failedRamps = new HashSet<int>();
-            foreach (HEU_ParameterModifier paramModifier in _parameterModifiers)
+            // Apply independent Inspector resizes from the end of the original layout.
+            // An earlier list can shift the rows of a later list. Preserve command
+            // order for legacy modifiers. The Inspector queues one edit per list.
+            var edits = _parameterModifiers;
+            if (edits.Count > 1 && edits.TrueForAll(edit => edit._isListEdit || edit._isRampSnapshot))
+            {
+                edits = new List<HEU_ParameterModifier>(edits);
+                edits.Sort((left, right) => right.ParameterIndex.CompareTo(left.ParameterIndex));
+            }
+            foreach (HEU_ParameterModifier paramModifier in edits)
             {
                 //HEU_Logger.LogFormat("Processing modifier {0}", paramModifier._action);
 

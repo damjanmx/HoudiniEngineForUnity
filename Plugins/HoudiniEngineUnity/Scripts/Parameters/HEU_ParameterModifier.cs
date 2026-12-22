@@ -97,6 +97,9 @@ namespace HoudiniEngineUnity
         [SerializeField] internal float[] _rampValues;
         [SerializeField] internal int[] _rampModes;
 
+        // Inspector list edits keep the cooked rows intact until ProcessModifiers.
+        [SerializeField] internal bool _isListEdit;
+
         // Optional payload for one deferred multiparm asset-drop batch.
         [SerializeField] private string[] _assetPaths;
 

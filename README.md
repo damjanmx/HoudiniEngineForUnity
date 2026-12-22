@@ -68,6 +68,8 @@ Packed instances retain source prototype materials and collision geometry; this 
 
 ## Multiparm asset drag and drop
 
+With **Parameter Change** off, review pending filenames below the existing rows. Drop more assets or cancel the pending list changes. Press **Recook** to create the new rows.
+
 Drag several Project assets onto a multiparm’s **Drop assets here to add entries** area to append one entry per asset path. Press **Clear** to remove every row in that list, including its weights. Each list is independent; other fields use their HDA defaults. Supports one scalar `heuassetpath` string field per entry. See [usage and limitations](Documentation/MULTIPARM_ASSET_DROP_README.md).
 
 ## Component profiles
@@ -106,7 +108,7 @@ Updating a Project prefab now saves its resources and prefab, then forces a sync
 
 Input node headings use larger, bold text with higher contrast: white in the dark theme and near-black in the light theme. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.
 
-Input Nodes start with one slot. New **Instance Inputs** override lists start empty; generated instances use their HDA source until an override is added manually. Existing saved overrides are preserved. See [input defaults](Documentation/INPUT_DEFAULT_SLOT_README.md).
+Input Nodes start with one slot. **INSTANCE INPUTS** starts collapsed on new HDAs. New **Instance Inputs** override lists start empty; generated instances use their HDA source until an override is added manually. Existing saved overrides are preserved. See [input defaults](Documentation/INPUT_DEFAULT_SLOT_README.md).
 
 ## Changed defaults
 

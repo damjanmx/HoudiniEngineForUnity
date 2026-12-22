@@ -48,7 +48,7 @@ namespace HoudiniEngineUnity
     internal class HEU_InstanceInputUIState : ScriptableObject, IEquivable<HEU_InstanceInputUIState>
     {
         // Whether to show all instance inputs to expanded form
-        public bool _showInstanceInputs = true;
+        public bool _showInstanceInputs = false;
 
         // For pagination, the number of inputs to show per page
         public int _numInputsToShowUI = 5;
