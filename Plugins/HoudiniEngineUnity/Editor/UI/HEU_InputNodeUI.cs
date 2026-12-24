@@ -534,6 +534,10 @@ The UNITY_MESH type can accept any GameObject (Including Terrain, HEU_BoundingVo
                         }
                     }
                 }
+
+                // Switching input types changes the backing list at the next cook.
+                using (new EditorGUI.DisabledScope(inputNode.PendingObjectType != inputNode.ObjectType))
+                    DrawInputDropArea(inputNode, inputObjectType);
             }
 
             EditorGUI.indentLevel--;
@@ -548,6 +552,95 @@ The UNITY_MESH type can accept any GameObject (Including Terrain, HEU_BoundingVo
                 inputNode.RequiresUpload = true;
                 inputNode.ClearUICache();
             }
+        }
+
+        private static bool AcceptsDroppedObject(GameObject go, HEU_InputNode.InputObjectType type)
+        {
+            switch (type)
+            {
+                case HEU_InputNode.InputObjectType.HDA:
+                case HEU_InputNode.InputObjectType.CURVE:
+                    var root = go.GetComponent<HEU_HoudiniAssetRoot>();
+                    return root != null && root._houdiniAsset != null &&
+                        (type != HEU_InputNode.InputObjectType.CURVE ||
+                         (root._houdiniAsset.Curves != null && root._houdiniAsset.Curves.Count > 0));
+                case HEU_InputNode.InputObjectType.TERRAIN:
+                    return go.GetComponent<Terrain>() != null;
+                case HEU_InputNode.InputObjectType.BOUNDING_BOX:
+                    return go.GetComponent<HEU_BoundingVolume>() != null;
+                case HEU_InputNode.InputObjectType.TILEMAP:
+                    return go.GetComponent<Tilemap>() != null;
+#if UNITY_2022_1_OR_NEWER
+                case HEU_InputNode.InputObjectType.SPLINE:
+                    // Splines is optional; avoid a compile-time package dependency.
+                    return go.GetComponent("SplineContainer") != null;
+#endif
+                case HEU_InputNode.InputObjectType.UNITY_MESH:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static void DrawInputDropArea(HEU_InputNode node, HEU_InputNode.InputObjectType type)
+        {
+            var label = new GUIContent("Drop objects here to add inputs",
+                "Fill empty slots first, then add a slot for each remaining compatible GameObject.");
+            Rect area = GUILayoutUtility.GetRect(label, EditorStyles.helpBox,
+                GUILayout.Height(36), GUILayout.ExpandWidth(true));
+            GUI.Box(area, label, EditorStyles.helpBox);
+
+            Event evt = Event.current;
+            if (!GUI.enabled || (evt.type != EventType.DragUpdated && evt.type != EventType.DragPerform)
+                || !area.Contains(evt.mousePosition)) return;
+
+            var objects = new List<GameObject>();
+            var seen = new HashSet<GameObject>();
+            GameObject owner = node.ParentAsset != null ? node.ParentAsset.RootGameObject : null;
+            foreach (UnityEngine.Object item in DragAndDrop.objectReferences)
+            {
+                GameObject go = item as GameObject;
+                if (go == null && item is Component component) go = component.gameObject;
+                if (go != null && go != owner && seen.Add(go) && AcceptsDroppedObject(go, type))
+                    objects.Add(go);
+            }
+
+            DragAndDrop.visualMode = objects.Count > 0 ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
+            if (evt.type == EventType.DragPerform && objects.Count > 0)
+            {
+                DragAndDrop.AcceptDrag();
+                // Commit other Inspector fields first. Modify the node only after
+                // drawing all cached rows and let the normal change check cook once.
+                node._uiCache._inputNodeSerializedObject.ApplyModifiedProperties();
+                Undo.RecordObject(node, "Drop input objects");
+                bool hda = HEU_InputNode.GetInternalObjectType(type) == HEU_InputNode.InternalObjectType.HDA;
+                int count = hda ? node.InputAssetInfos.Count : node.InputObjects.Count;
+                int next = 0;
+                for (int i = 0; i < count && next < objects.Count; ++i)
+                {
+                    if (hda)
+                    {
+                        // Keep the old connection metadata until Houdini disconnects it.
+                        var slot = node.InputAssetInfos[i];
+                        if (slot._pendingGO == null) slot._pendingGO = objects[next++];
+                    }
+                    else
+                    {
+                        var slot = node.InputObjects[i];
+                        if (slot._gameObject != null) continue;
+                        slot._inputInterfaceType = null;
+                        slot._gameObject = objects[next++];
+                        slot.SetReferencesFromGameObject();
+                    }
+                }
+                while (next < objects.Count)
+                    node.AddInputEntryAtEnd(objects[next++], false);
+
+                EditorUtility.SetDirty(node);
+                node._uiCache._inputNodeSerializedObject.Update();
+                GUI.changed = true;
+            }
+            evt.Use();
         }
 
         public static void FixUpScaleProperty(SerializedProperty inputObjectsProperty, int index)
