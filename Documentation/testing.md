@@ -399,6 +399,13 @@ Use a small HDA first, then an HDA with multiple outputs, unity_path hierarchy, 
 Record whether manual Reimport fixes them, whether the target came from Project or Hierarchy, and the two bake-option states. Capture Console errors and retain the generated prefab, meshes, materials and their .meta files together for diagnosis.
 
 
+## Input Node multi-drop
+
+- [ ] Lock the HDA Inspector. Drop three Hierarchy objects on a fresh UNITY_MESH input. Expect three filled slots, no blank first slot and one automatic cook. Repeat after Clear with Project prefabs.
+- [ ] Keep an assigned object with a custom offset and an empty slot. Drop two objects. Check the original offset, one reused slot and one new slot with identity scale. Verify other input nodes stay unchanged.
+- [ ] Turn off Parameter Change. Drop twice onto a node-input parameter. Check slots immediately and output only after Recook. Recook again, save and reopen; check for duplicates. Test Undo and Redo.
+- [ ] Test HDA, Curve, Terrain, Bounding Box, Tilemap and Spline with compatible and incompatible objects. Reject self and non-GameObject assets. Verify single-slot assignment, Clear and Selection Window still work.
+
 ## Instance Inputs — 13 October 2026
 
 - [ ] On a fresh HDA with instances, verify **INSTANCE INPUTS** starts collapsed. Expand it, recook, and verify it stays open. Existing saved foldout states should be preserved.

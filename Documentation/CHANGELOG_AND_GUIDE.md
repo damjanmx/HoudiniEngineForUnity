@@ -73,6 +73,10 @@ Previously orphaned copies and legacy split containers may require one Rebuild. 
 
 **INSTANCE INPUTS** starts collapsed on new HDAs. Existing HDAs keep their saved foldout state.
 
+### Input Node multi-drop — 24 December 2026
+
+Drop multiple GameObjects onto a regular Input Node or node-input parameter. Each compatible object fills an empty slot or gets a new one. The batch follows the existing automatic or manual cook setting. See [input usage](INPUT_DEFAULT_SLOT_README.md).
+
 ### Input node headings — 15 December 2026
 
 Made input titles bold, increased their size by two points and adjusted their color for both Unity themes. A full-width gray strip behind each title uses `#505050` in dark mode and `#BDBDBD` in light mode, with 8 px horizontal and 4 px vertical padding.

@@ -13,6 +13,18 @@ Newly created HDA inputs start with one empty object slot, so an object can be a
 Check in Unity: drop an HDA with several inputs; confirm one empty slot per input; assign an object; switch a fresh input to HDA mode; add/remove/clear slots; recook and save/reopen. Also restore a preset and verify its exact input count. Unity compilation and live cooking remain unverified here.
 
 
+## Adding multiple objects
+
+Lock the Inspector on the HDA when selecting several Hierarchy objects. Drag them or compatible Project prefabs onto **Drop objects here to add inputs** below the desired input. The same control appears on node-input parameters. Only the target input changes.
+
+Each distinct GameObject in the drop fills one empty slot in order, then remaining objects get new slots. Assigned objects and existing offset settings stay in place. A later drop can add the same object again. Dragging a component uses its GameObject. The receiving HDA root and incompatible items are skipped.
+
+- **UNITY_MESH** accepts GameObjects, including the Spline input when its type is UNITY_MESH. Geometry export still depends on the available input interfaces.
+- **HDA** requires a Houdini asset root. **CURVE** requires an HDA with curves.
+- **TERRAIN**, **BOUNDING_BOX**, **TILEMAP** and **SPLINE** require the corresponding Terrain, HEU_BoundingVolume, Tilemap or SplineContainer component.
+
+With **Parameter Change** off, slots appear immediately. Press **Recook** to upload them. If changing input type manually, recook before dropping objects.
+
 ## Instance Inputs — 13 October 2026
 
 New Instance Inputs override lists now start empty. They no longer automatically add the original source object as an override. The generated instances continue using the source specified by the HDA when no overrides are present. Add an override manually when you want to substitute another object.
