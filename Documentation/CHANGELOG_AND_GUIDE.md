@@ -2,7 +2,7 @@
 
 ## Changelog and usage documentation
 
-**Updated:** 15 December 2026 · **Base:** Houdini Engine for Unity 22.0.508  
+**Updated:** 29 December 2026 · **Base:** Houdini Engine for Unity 22.0.508  
 **Status:** Source merge checked. Unity compilation and Houdini cooking pending. Earlier entries and feature guides describe the builds on which changes were introduced.
 
 Stage numbers below describe this project's changes; they are not official SideFX release numbers.
@@ -10,6 +10,45 @@ Stage numbers below describe this project's changes; they are not official SideF
 **Compatibility notice:** The current patch is **not strictly opt-in**. Some instance-property, cleanup, grouping, baking, and material-reset changes run even when none of the four custom attributes exist. A change that restores the original code paths whenever custom attributes are absent has been discussed but **has not been implemented**.
 
 ---
+
+## Prefab bounds
+
+**29 December 2026 · Unity Editor.** Get dimensions from prefab references without sending mesh geometry. This is optional. Existing HDAs without the parameter need no changes.
+
+1. On the HDA itself, add one **Operator Path** parameter named `unity_prefab_metadata`. Set the operator filter to SOP, leave the default empty and mark it **Invisible**. Keep it outside multiparms.
+2. Use regular string parameters tagged `heuassetpath` (including inside multiparms) to select prefab assets. Paths generated only in VEX are not available to Unity before the cook.
+3. Inside the HDA, create an Object Merge SOP directly below the HDA. Set Object 1 to the expression `` `chs("../unity_prefab_metadata")` `` and Transform to **None**. This reads just the metadata points. Allow an empty input during initial creation and when working outside Unity.
+4. Connect the spline points to input 0 of a Point Wrangle and the metadata to input 1. Set `s@unity_instance` on the spline points first. Keep the metadata branch out of the final output.
+
+Each distinct valid asset path produces one point at the origin. Match by `s@unity_prefab_path`, not point number. Empty slots, invalid references and assets with no supported mesh bounds produce no point. Recook after editing a source prefab. With Parameter Change off, press **Recook** after changing selections.
+
+| Point attribute | Meaning |
+| --- | --- |
+| `v@unity_bbox_min` | Minimum corner in Houdini coordinates, relative to the root pivot |
+| `v@unity_bbox_max` | Maximum corner in the same space |
+| `v@unity_prefab_scale` | Signed Unity root local scale, separate from the bounds |
+
+Bounds include child transforms, all LODs, inactive and disabled mesh renderers, and skinned renderer local bounds. They exclude the root transform, colliders and particle effects. Transformed mesh boxes can overestimate rotated geometry. X coordinates are reflected and reordered for Houdini; scale is not reflected.
+
+**Uniform fit using local X** (assumes local X is aligned to the segment, with no extra scale offsets):
+
+```c
+int pt = findattribval(1, "point", "unity_prefab_path", s@unity_instance);
+if (pt >= 0)
+{
+    vector lo = point(1, "unity_bbox_min", pt);
+    vector hi = point(1, "unity_bbox_max", pt);
+    vector sc = point(1, "unity_prefab_scale", pt);
+    float width = (hi.x - lo.x) * abs(sc.x);
+    if (width > 1e-6)
+    {
+        v@scale = {1, 1, 1};
+        f@pscale = chf("spacing") / width;
+    }
+}
+```
+
+Create the spacing parameter and link it to your desired length. The plugin multiplies the prefab's existing scale by the instance scale. For width 2, root X scale 1.5 and spacing 6, pscale is 2. Position and orientation remain up to the spline network.
 
 ## 1. Cumulative changelog
 

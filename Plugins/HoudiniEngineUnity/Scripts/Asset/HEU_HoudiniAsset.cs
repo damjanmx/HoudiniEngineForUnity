@@ -458,6 +458,10 @@ namespace HoudiniEngineUnity
 
         [System.NonSerialized] private HAPI_NodeId _assetID = HEU_Defines.HEU_INVALID_NODE_ID;
 
+#if UNITY_EDITOR
+        [System.NonSerialized] private HEU_PrefabBoundsInput _prefabBoundsInput;
+#endif
+
         [SerializeField] private string _assetPath;
 
         // If true, this asset file will be loaded into memory first
@@ -3015,6 +3019,15 @@ namespace HoudiniEngineUnity
                 UploadInputNodes(session, _bForceUpdate | bForceUploadInputs, !bParamsUpdated);
             }
 
+#if UNITY_EDITOR
+            // After all preset, script and multiparm writes, before evaluating the SOP network.
+            if (_assetType == HEU_AssetType.TYPE_HDA && _prefabBoundsInput != null
+                && !_prefabBoundsInput.Refresh())
+            {
+                HEU_Logger.LogError("Failed to upload unity_prefab_metadata for " + AssetName);
+                return false;
+            }
+#endif
             bResult = StartHoudiniCookNode(session);
             if (!bResult)
             {
@@ -3352,6 +3365,10 @@ namespace HoudiniEngineUnity
                 if (session != null)
                 {
                     session.DeleteNode(_assetID);
+#if UNITY_EDITOR
+                    _prefabBoundsInput?.Release(session);
+                    _prefabBoundsInput = null;
+#endif
                     session.UnregisterAsset(_assetID);
                 }
             }
@@ -3640,12 +3657,21 @@ namespace HoudiniEngineUnity
                 return false;
             }
 
+#if UNITY_EDITOR
+            _prefabBoundsInput = new HEU_PrefabBoundsInput(session, newAssetID);
+            bResult = _prefabBoundsInput.Refresh();
+            if (!bResult) HEU_Logger.LogError("Failed to initialize unity_prefab_metadata for " + topNodeName);
+#endif
             // In case the cooking wasn't done previously, force it now.
-            bResult = HEU_HAPIUtility.CookNodeInHoudini(session, newAssetID, bCookTemplatedGeos, AssetName);
+            bResult = bResult && HEU_HAPIUtility.CookNodeInHoudini(session, newAssetID, bCookTemplatedGeos, AssetName);
             if (!bResult)
             {
                 // When cook failed, delete the node created earlier
                 session.DeleteNode(newAssetID);
+#if UNITY_EDITOR
+                _prefabBoundsInput?.Release(session);
+                _prefabBoundsInput = null;
+#endif
                 newAssetID = HEU_Defines.HEU_INVALID_NODE_ID;
                 return false;
             }

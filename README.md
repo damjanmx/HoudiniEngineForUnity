@@ -2,6 +2,10 @@
 
 Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.508**. [Merge report](Documentation/MERGE_508.md) · [Test checklist](Documentation/testing.md)
 
+## Prefab bounds without importing meshes
+
+Add a hidden **Operator Path** parameter named `unity_prefab_metadata` (SOP filter) to the HDA. Point an internal Object Merge at it with Transform set to **None**. In Unity, each distinct prefab selected through a `heuassetpath` string contributes one lookup point with `unity_bbox_min`, `unity_bbox_max` and `unity_prefab_scale`. Match by `unity_prefab_path`. See [setup and spline scaling](Documentation/CHANGELOG_AND_GUIDE.md#prefab-bounds).
+
 ## Duplicate HDA
 
 New duplicates use their own generated asset name (for example `golf_course_zone_1_7`), so their scene name and baked prefab base name agree. The old `_copy` naming override is removed.
