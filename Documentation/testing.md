@@ -2,6 +2,9 @@
 
 ## Prefab bounds — Unity verification pending
 
+- [ ] Rebuild an HDA whose defaults contain no valid prefabs. With Hero = [Windmill, None] and Border = [Fence03, Fence01, Fence02] saved, verify the Inspector restores both lists, including weights and the blank row. Expect four metadata points and no GU detail error.
+- [ ] Clear Hero only (three points), then Border (empty input). Rebuild with both empty. Reassign one prefab and verify exactly one point after Recook.
+
 - [ ] Follow the [setup](CHANGELOG_AND_GUIDE.md#prefab-bounds). Use a width-2 cube offset +3 on Unity X under a root scaled (1.5, 1, 1). Expect X bounds [-4, -2], scale (1.5, 1, 1) and pscale 2 for spacing 6. Confirm the Unity instance spans 6.
 - [ ] Test negative root X scale, nested rotated and scaled children, a skinned mesh and a collider-only prefab. Verify bounds exclude the root transform and collider-only assets produce no record.
 - [ ] Use a single selector plus two multiparms. Drop A, B and A. Expect two paths. Replace B, remove A from all selectors, then clear all. Check both automatic and manual cooking; no stale points after Recook.

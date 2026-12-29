@@ -20,6 +20,8 @@ Stage numbers below describe this project's changes; they are not official SideF
 3. Inside the HDA, create an Object Merge SOP directly below the HDA. Set Object 1 to the expression `` `chs("../unity_prefab_metadata")` `` and Transform to **None**. This reads just the metadata points. Allow an empty input during initial creation and when working outside Unity.
 4. Connect the spline points to input 0 of a Point Wrangle and the metadata to input 1. Set `s@unity_instance` on the spline points first. Keep the metadata branch out of the final output.
 
+On Rebuild the first cook sees HDA defaults. If no valid prefabs are available, the plugin disconnects the optional metadata parameter instead of committing an empty mesh. It refreshes the lookup after preset restoration. A failed metadata upload warns and lets the HDA attempt its cook without bounds. Keep the metadata branch tolerant of an empty path.
+
 Each distinct valid asset path produces one point at the origin. Match by `s@unity_prefab_path`, not point number. Empty slots, invalid references and assets with no supported mesh bounds produce no point. Recook after editing a source prefab. With Parameter Change off, press **Recook** after changing selections.
 
 | Point attribute | Meaning |

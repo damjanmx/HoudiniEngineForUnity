@@ -3021,12 +3021,8 @@ namespace HoudiniEngineUnity
 
 #if UNITY_EDITOR
             // After all preset, script and multiparm writes, before evaluating the SOP network.
-            if (_assetType == HEU_AssetType.TYPE_HDA && _prefabBoundsInput != null
-                && !_prefabBoundsInput.Refresh())
-            {
-                HEU_Logger.LogError("Failed to upload unity_prefab_metadata for " + AssetName);
-                return false;
-            }
+            if (_assetType == HEU_AssetType.TYPE_HDA)
+                _prefabBoundsInput?.Refresh();
 #endif
             bResult = StartHoudiniCookNode(session);
             if (!bResult)
@@ -3659,11 +3655,10 @@ namespace HoudiniEngineUnity
 
 #if UNITY_EDITOR
             _prefabBoundsInput = new HEU_PrefabBoundsInput(session, newAssetID);
-            bResult = _prefabBoundsInput.Refresh();
-            if (!bResult) HEU_Logger.LogError("Failed to initialize unity_prefab_metadata for " + topNodeName);
+            _prefabBoundsInput.Refresh();
 #endif
             // In case the cooking wasn't done previously, force it now.
-            bResult = bResult && HEU_HAPIUtility.CookNodeInHoudini(session, newAssetID, bCookTemplatedGeos, AssetName);
+            bResult = HEU_HAPIUtility.CookNodeInHoudini(session, newAssetID, bCookTemplatedGeos, AssetName);
             if (!bResult)
             {
                 // When cook failed, delete the node created earlier

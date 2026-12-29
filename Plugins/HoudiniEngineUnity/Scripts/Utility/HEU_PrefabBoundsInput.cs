@@ -15,6 +15,7 @@ namespace HoudiniEngineUnity
         private int _input = -1;
         private int _unique;
         private bool _absent;
+        private bool _validated;
 
         internal HEU_PrefabBoundsInput(HEU_SessionBase session, int asset)
         {
@@ -34,9 +35,30 @@ namespace HoudiniEngineUnity
             _input = -1;
         }
 
-        internal bool Refresh()
+        internal void Refresh()
         {
-            if (_absent) return true;
+            if (_absent) return;
+            if (!TryRefresh())
+            {
+                // Metadata is optional. Do not abort the rebuild before Unity can
+                // restore its saved preset, or leave a previous lookup connected.
+                HEU_Logger.LogWarning("Could not refresh unity_prefab_metadata on HDA node " + _asset
+                    + ". Continuing without prefab bounds.");
+                if (_validated) Disconnect();
+            }
+        }
+
+        private void Disconnect()
+        {
+            // A restored preset can reference another HDA's input. Disconnect
+            // this parameter, but only release a node created by this instance.
+            if (!_session.SetParamNodeValue(_asset, Parameter, -1))
+                HEU_Logger.LogWarning("Could not disconnect unity_prefab_metadata on HDA node " + _asset);
+            Release(_session);
+        }
+
+        private bool TryRefresh()
+        {
             int id;
             if (!_session.GetParmIDFromName(_asset, Parameter, out id) || id < 0)
             {
@@ -60,6 +82,7 @@ namespace HoudiniEngineUnity
                 return true;
             }
 
+            _validated = true;
             var paths = new List<string>();
             var seen = new HashSet<string>();
             var mins = new List<Vector3>();
@@ -95,6 +118,14 @@ namespace HoudiniEngineUnity
                 }
             }
 
+            // The first cook during rebuild sees defaults, not the saved multiparms.
+            // No valid paths means no input, not a mesh without positions.
+            if (paths.Count == 0)
+            {
+                Disconnect();
+                return true;
+            }
+
             if (_input < 0 || !_session.IsNodeValid(_input, _unique))
             {
                 int created;
@@ -117,10 +148,9 @@ namespace HoudiniEngineUnity
             part.id = 0;
             part.type = HAPI_PartType.HAPI_PARTTYPE_MESH;
             part.pointCount = paths.Count;
-            part.pointAttributeCount = paths.Count == 0 ? 0 : 5;
+            part.pointAttributeCount = 5;
             if (!_session.SetPartInfo(sop, 0, ref part)) return false;
-            if (paths.Count > 0 &&
-                (!HEU_InputMeshUtility.SetMeshPointAttribute(_session, sop, 0, "P", 3,
+            if (!HEU_InputMeshUtility.SetMeshPointAttribute(_session, sop, 0, "P", 3,
                     new Vector3[paths.Count], ref part, false)
                 || !HEU_InputMeshUtility.SetMeshPointAttribute(_session, sop, 0, "unity_prefab_path",
                     paths.ToArray(), ref part)
@@ -129,12 +159,18 @@ namespace HoudiniEngineUnity
                 || !HEU_InputMeshUtility.SetMeshPointAttribute(_session, sop, 0, "unity_bbox_max", 3,
                     maxs.ToArray(), ref part, false)
                 || !HEU_InputMeshUtility.SetMeshPointAttribute(_session, sop, 0, "unity_prefab_scale", 3,
-                    scales.ToArray(), ref part, false)))
+                    scales.ToArray(), ref part, false))
             {
                 _session.RevertGeo(sop);
                 return false;
             }
-            return _session.CommitGeo(sop) && _session.SetParamNodeValue(_asset, Parameter, sop);
+            if (!_session.CommitGeo(sop))
+            {
+                HEU_Logger.LogWarning("Prefab metadata commit failed on SOP " + sop + " for "
+                    + paths.Count + " unique prefab(s) on HDA node " + _asset + ".");
+                return false;
+            }
+            return _session.SetParamNodeValue(_asset, Parameter, sop);
         }
 
         // Accumulate the child transforms without ever inverting the root scale.
