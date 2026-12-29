@@ -11,6 +11,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ---
 
+## File and folder parameters
+
+**29 December 2026 · Unity Editor.** The `...` button opens the native picker after the Inspector finishes drawing to avoid layout errors on first selection. A changed path uses the normal parameter cook trigger. With **Parameter Change** off, press **Recook** to upload it.
+
 ## Prefab bounds
 
 **29 December 2026 · Unity Editor.** Get dimensions from prefab references without sending mesh geometry. This is optional. Existing HDAs without the parameter need no changes.

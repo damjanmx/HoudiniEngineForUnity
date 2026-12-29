@@ -1,5 +1,10 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## File picker — Unity verification pending
+
+- [ ] On a fresh HDA with Hero and Border prefab lists, browse to the first PSD using `...`. Check the path, output, both lists and Console (no EndLayoutGroup errors). Cancel a second browse; the path should stay unchanged.
+- [ ] Disable Parameter Change, browse to a different PSD and check that output updates only after Recook. Test typed paths, Undo, folder selection and a write-only file picker.
+
 ## Prefab bounds — Unity verification pending
 
 - [ ] Rebuild an HDA whose defaults contain no valid prefabs. With Hero = [Windmill, None] and Border = [Fence03, Fence01, Fence02] saved, verify the Inspector restores both lists, including weights and the blank row. Expect four metadata points and no GU detail error.
