@@ -11,6 +11,10 @@ Stage numbers below describe this project's changes; they are not official SideF
 
 ---
 
+## Multiparm editing after a cook error
+
+If Houdini applies a list resize but a SOP then fails, the plugin reads back the revised parameter layout when available. The Inspector keeps the selected tab and shows the applied rows so you can correct the problem and recook. Check the Console for the original error. Existing output remains from the last successful cook.
+
 ## File and folder parameters
 
 **29 December 2026 · Unity Editor.** The `...` button opens the native picker after the Inspector finishes drawing to avoid layout errors on first selection. A changed path uses the normal parameter cook trigger. With **Parameter Change** off, press **Recook** to upload it.

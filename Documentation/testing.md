@@ -1,5 +1,11 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Tabbed multiparms — Unity verification pending
+
+- [ ] With Hero, Borders and Bushes tabs, drop three different prefabs on Bushes A. Confirm the selected tab stays open, each path is appended once, and Bushes B and Borders keep their weights and paths.
+- [ ] Force a downstream SOP error during the drop. Check that the Console reports the error, previous output stays intact, and the Inspector still shows the new rows. Correct the failing parameter and Recook; verify no duplicate rows.
+- [ ] Repeat with Parameter Change off. Check pending paths, switch tabs and return, then Recook manually with the error present. Correct it and Recook again.
+
 ## File picker — Unity verification pending
 
 - [ ] On a fresh HDA with Hero and Border prefab lists, browse to the first PSD using `...`. Check the path, output, both lists and Console (no EndLayoutGroup errors). Cancel a second browse; the path should stay unchanged.

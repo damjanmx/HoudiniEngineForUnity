@@ -3118,6 +3118,7 @@ namespace HoudiniEngineUnity
                 if (!ignoreError)
                 {
                     HEU_Logger.LogWarningFormat(resultString);
+                    RefreshEditedParametersAfterCookError(session);
                     return;
                 }
                 else
@@ -3215,6 +3216,28 @@ namespace HoudiniEngineUnity
             return bResult;
         }
 
+        // HAPI applies multiparm edits before evaluating the SOP network. Even if a SOP
+        // fails, its asset's parameter offsets may already have changed. Refresh only
+        // the Inspector data; keep the failed result and the previous generated objects.
+        private void RefreshEditedParametersAfterCookError(HEU_SessionBase session)
+        {
+            if (_parameters == null || !_parameters.RequiresRegeneration
+                || _parameters.HasModifiersPending() || _parameters.NodeID != _assetID)
+                return;
+
+            HAPI_NodeInfo info = new HAPI_NodeInfo();
+            if (!session.GetNodeInfo(_assetID, ref info) || info.parmCount <= 0)
+                return;
+
+            _nodeInfo = info;
+            GenerateParameters(session);
+            if (_parameters.AreParametersValid())
+            {
+                DownloadParameterPresetFromHoudini(session);
+                _refreshUIDelegate?.Invoke();
+            }
+        }
+
         // Processes the cook status. This is where we block on async, and process post cook events
         private void ProcessHoudiniCookStatus(bool bAsync)
         {
@@ -3263,6 +3286,14 @@ namespace HoudiniEngineUnity
                     HEU_Logger.LogError(string.Format(HEU_Defines.HEU_NAME + ": Cooking failed for asset: {0}\n{1}", AssetName, statusString));
 
                     SetCookStatus(AssetCookStatus.NONE, AssetCookResult.ERRORED);
+                    try
+                    {
+                        RefreshEditedParametersAfterCookError(session);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        HEU_Logger.LogWarning("Unable to refresh parameters after failed cook: " + ex);
+                    }
                 }
                 else
                 {
