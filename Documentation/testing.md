@@ -1,5 +1,26 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Tabbed multiparms — Unity verification pending
+
+- [ ] With Hero, Borders and Bushes tabs, drop three different prefabs on Bushes A. Confirm the selected tab stays open, each path is appended once, and Bushes B and Borders keep their weights and paths.
+- [ ] Force a downstream SOP error during the drop. Check that the Console reports the error, previous output stays intact, and the Inspector still shows the new rows. Correct the failing parameter and Recook; verify no duplicate rows.
+- [ ] Repeat with Parameter Change off. Check pending paths, switch tabs and return, then Recook manually with the error present. Correct it and Recook again.
+
+## File picker — Unity verification pending
+
+- [ ] On a fresh HDA with Hero and Border prefab lists, browse to the first PSD using `...`. Check the path, output, both lists and Console (no EndLayoutGroup errors). Cancel a second browse; the path should stay unchanged.
+- [ ] Disable Parameter Change, browse to a different PSD and check that output updates only after Recook. Test typed paths, Undo, folder selection and a write-only file picker.
+
+## Prefab bounds — Unity verification pending
+
+- [ ] Rebuild an HDA whose defaults contain no valid prefabs. With Hero = [Windmill, None] and Border = [Fence03, Fence01, Fence02] saved, verify the Inspector restores both lists, including weights and the blank row. Expect four metadata points and no GU detail error.
+- [ ] Clear Hero only (three points), then Border (empty input). Rebuild with both empty. Reassign one prefab and verify exactly one point after Recook.
+
+- [ ] Follow the [setup](CHANGELOG_AND_GUIDE.md#prefab-bounds). Use a width-2 cube offset +3 on Unity X under a root scaled (1.5, 1, 1). Expect X bounds [-4, -2], scale (1.5, 1, 1) and pscale 2 for spacing 6. Confirm the Unity instance spans 6.
+- [ ] Test negative root X scale, nested rotated and scaled children, a skinned mesh and a collider-only prefab. Verify bounds exclude the root transform and collider-only assets produce no record.
+- [ ] Use a single selector plus two multiparms. Drop A, B and A. Expect two paths. Replace B, remove A from all selectors, then clear all. Check both automatic and manual cooking; no stale points after Recook.
+- [ ] Duplicate the HDA and change only one selection. Verify independent results, then rebuild and reopen the scene. Check an HDA without the hidden parameter has no metadata input.
+
 ## Ramp 01 — Inspector change checks and layout
 
 - [ ] Open an HDA with both ramps. Repaint and scroll without editing; check the gradient rows stay visible and no cook is triggered. Edit a color, change the gradient mode and verify an unrelated slider still cooks.

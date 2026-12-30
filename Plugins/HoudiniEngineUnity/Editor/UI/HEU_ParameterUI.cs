@@ -471,8 +471,13 @@ namespace HoudiniEngineUnity
             //Debug.Assert(_parameters != null, "Target is not HEU_Parameters");
         }
 
+        private HEU_ParameterData _pendingPathParameter;
+        private string _pendingPath;
+
         private void OnDisable()
         {
+            _pendingPathParameter = null;
+            _pendingPath = null;
             _rootParameters = null;
             _parameterList = null;
 
@@ -501,6 +506,22 @@ namespace HoudiniEngineUnity
             // Now draw the cached properties
 
             EditorGUI.BeginChangeCheck();
+
+            // Apply the result inside the owning Inspector's change check, so manual
+            // and automatic cooking behave just like editing the text field.
+            if (_pendingPathParameter != null)
+            {
+                HEU_ParameterData parameter = _pendingPathParameter;
+                string path = _pendingPath;
+                _pendingPathParameter = null;
+                _pendingPath = null;
+                if (IsCurrentPathParameter(parameter) && parameter._stringValues[0] != path)
+                {
+                    var values = new ArrayWrapper<string>(parameter._stringValues, _parameters);
+                    values[0] = path;
+                    GUI.changed = true;
+                }
+            }
 
             HEU_EditorUI.BeginSection();
 
@@ -1031,6 +1052,74 @@ namespace HoudiniEngineUnity
             }
         }
 
+        private bool IsCurrentPathParameter(HEU_ParameterData parameter)
+        {
+            // A rebuild or multiparm resize can replace the row while the picker is open.
+            if (this == null || _parameters == null || _parameterCache == null) return false;
+            var parameters = _parameters.GetParameters();
+            int index = parameter._unityIndex;
+            return parameters != null && index >= 0 && index < parameters.Count
+                && ReferenceEquals(parameters[index], parameter)
+                && parameter._stringValues != null && parameter._stringValues.Length > 0;
+        }
+
+        private void BrowsePath(HEU_ParameterData parameterData)
+        {
+            if (!IsCurrentPathParameter(parameterData)) return;
+            string currentPath = parameterData._stringValues[0];
+            HAPI_ParmType parmType = parameterData._parmInfo.type;
+            string filePattern = parameterData._fileTypeInfo;
+            if (string.IsNullOrEmpty(filePattern))
+            {
+                filePattern = "*";
+            }
+            else
+            {
+                filePattern.Replace(" ", ";");
+                if (filePattern.StartsWith("*."))
+                {
+                    filePattern = filePattern.Substring(2);
+                }
+                else if (filePattern.StartsWith("*"))
+                {
+                    filePattern = filePattern.Substring(1);
+                }
+            }
+
+            string userFilePath = null;
+            if (parameterData._parmInfo.permissions == HAPI_Permissions.HAPI_PERMISSIONS_WRITE_ONLY)
+            {
+                if (parmType == HAPI_ParmType.HAPI_PARMTYPE_PATH_FILE_DIR)
+                {
+                    userFilePath = EditorUtility.SaveFolderPanel("Select Folder", currentPath, "");
+                }
+                else
+                {
+                    userFilePath = EditorUtility.SaveFilePanel("Select File", currentPath, "",
+                        filePattern);
+                }
+            }
+            else
+            {
+                if (parmType == HAPI_ParmType.HAPI_PARMTYPE_PATH_FILE_DIR)
+                {
+                    userFilePath = EditorUtility.OpenFolderPanel("Select Folder", currentPath, "");
+                }
+                else
+                {
+                    userFilePath =
+                        EditorUtility.OpenFilePanel("Select File", currentPath, filePattern);
+                }
+            }
+
+            if (string.IsNullOrEmpty(userFilePath) || userFilePath == currentPath
+                || !IsCurrentPathParameter(parameterData)) return;
+
+            _pendingPathParameter = parameterData;
+            _pendingPath = userFilePath;
+            Repaint();
+        }
+
         private void DrawLeafParamUICache(HEU_ParameterUICache paramUICache)
         {
             // This is a leaf parameter. So draw based on type.
@@ -1293,54 +1382,8 @@ namespace HoudiniEngineUnity
                         GUIStyle buttonStyle = HEU_EditorUI.GetNewButtonStyle_MarginPadding(0, 0);
                         if (GUILayout.Button("...", buttonStyle, GUILayout.Width(30), GUILayout.Height(18)))
                         {
-                            string filePattern = parameterData._fileTypeInfo;
-                            if (string.IsNullOrEmpty(filePattern))
-                            {
-                                filePattern = "*";
-                            }
-                            else
-                            {
-                                filePattern.Replace(" ", ";");
-                                if (filePattern.StartsWith("*."))
-                                {
-                                    filePattern = filePattern.Substring(2);
-                                }
-                                else if (filePattern.StartsWith("*"))
-                                {
-                                    filePattern = filePattern.Substring(1);
-                                }
-                            }
-
-                            string userFilePath = null;
-                            if (parameterData._parmInfo.permissions == HAPI_Permissions.HAPI_PERMISSIONS_WRITE_ONLY)
-                            {
-                                if (parmType == HAPI_ParmType.HAPI_PARMTYPE_PATH_FILE_DIR)
-                                {
-                                    userFilePath = EditorUtility.SaveFolderPanel("Select Folder", stringsValue[0], "");
-                                }
-                                else
-                                {
-                                    userFilePath = EditorUtility.SaveFilePanel("Select File", stringsValue[0], "",
-                                        filePattern);
-                                }
-                            }
-                            else
-                            {
-                                if (parmType == HAPI_ParmType.HAPI_PARMTYPE_PATH_FILE_DIR)
-                                {
-                                    userFilePath = EditorUtility.OpenFolderPanel("Select Folder", stringsValue[0], "");
-                                }
-                                else
-                                {
-                                    userFilePath =
-                                        EditorUtility.OpenFilePanel("Select File", stringsValue[0], filePattern);
-                                }
-                            }
-
-                            if (!string.IsNullOrEmpty(userFilePath))
-                            {
-                                stringsValue[0] = userFilePath;
-                            }
+                            // Native dialogs can reset the Inspector's open IMGUI layout groups.
+                            EditorApplication.delayCall += () => BrowsePath(parameterData);
                         }
                     }
                 }
