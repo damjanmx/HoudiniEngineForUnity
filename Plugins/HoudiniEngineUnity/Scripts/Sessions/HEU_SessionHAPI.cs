@@ -815,6 +815,14 @@ namespace HoudiniEngineUnity
 
             SetServerEnvString(HEU_HAPIConstants.HAPI_ENV_CLIENT_NAME, "unity");
 
+#if UNITY_EDITOR
+            // Resolve Unity's Assets/... references in Houdini before the first HDA cooks.
+            string assetsPath = Application.dataPath.Replace('\\', '/');
+            string projectPath = System.IO.Path.GetDirectoryName(assetsPath).Replace('\\', '/');
+            SetServerEnvString("UNITY_PROJECT", projectPath);
+            SetServerEnvString("UNITY_ASSETS", assetsPath);
+#endif
+
             sessionData.IsInitialized = true;
             ConnectionState = SessionConnectionState.CONNECTED;
 

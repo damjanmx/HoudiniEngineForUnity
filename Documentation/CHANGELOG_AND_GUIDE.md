@@ -2,7 +2,7 @@
 
 ## Changelog and usage documentation
 
-**Updated:** 29 December 2026 · **Base:** Houdini Engine for Unity 22.0.508  
+**Updated:** 30 December 2026 · **Base:** Houdini Engine for Unity 22.0.508  
 **Status:** Source merge checked. Unity compilation and Houdini cooking pending. Earlier entries and feature guides describe the builds on which changes were introduced.
 
 Stage numbers below describe this project's changes; they are not official SideFX release numbers.
@@ -10,6 +10,25 @@ Stage numbers below describe this project's changes; they are not official SideF
 **Compatibility notice:** The current patch is **not strictly opt-in**. Some instance-property, cleanup, grouping, baking, and material-reset changes run even when none of the four custom attributes exist. A change that restores the original code paths whenever custom attributes are absent has been discussed but **has not been implemented**.
 
 ---
+
+## Unity project paths
+
+**30 December 2026.** Restart an existing Houdini Engine session after updating the plugin. During session initialization the Unity Editor sets two variables on the Houdini server, replacing any previous values of the same names. Use a separate session for each project.
+
+| Variable | Example |
+| --- | --- |
+| `$UNITY_PROJECT` | `D:/Golf Course` |
+| `$UNITY_ASSETS` | `D:/Golf Course/Assets` |
+
+For **Land Splat**, add a String parameter named `land_splat` with the tag `heuassetpath` set to `1`. Drag an image from the Unity Project window onto it. For a value like `Assets/Textures/land_splat.png`, use this in a File node directly inside the HDA:
+
+~~~hscript
+$UNITY_PROJECT/`chs("../land_splat")`
+~~~
+
+Adjust the relative channel reference for nested nodes. For a fixed path, use `$UNITY_ASSETS/Textures/land_splat.png`. Both examples point to the same source file. Use forward slashes. The stored parameter remains relative.
+
+The Houdini process needs access to the same filesystem paths. In standalone Houdini, define the variables yourself when testing outside a Unity session.
 
 ## Multiparm editing after a cook error
 

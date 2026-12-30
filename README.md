@@ -2,6 +2,10 @@
 
 Customizations maintained by Nikola Damjanov, based on SideFX Houdini Engine for Unity **22.0.508**. [Merge report](Documentation/MERGE_508.md) · [Test checklist](Documentation/testing.md)
 
+## Unity project paths
+
+Use `$UNITY_PROJECT` for paths starting with `Assets/` and `$UNITY_ASSETS` for paths relative to that folder. The Unity Editor sets both when initializing Houdini Engine. [File parameter examples](Documentation/CHANGELOG_AND_GUIDE.md#unity-project-paths)
+
 ## Prefab bounds without importing meshes
 
 Add a hidden **Operator Path** parameter named `unity_prefab_metadata` (SOP filter) to the HDA. Point an internal Object Merge at it with Transform set to **None**. In Unity, each distinct prefab selected through a `heuassetpath` string contributes one lookup point with `unity_bbox_min`, `unity_bbox_max` and `unity_prefab_scale`. Match by `unity_prefab_path`. See [setup and spline scaling](Documentation/CHANGELOG_AND_GUIDE.md#prefab-bounds).

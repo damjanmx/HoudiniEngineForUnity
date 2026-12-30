@@ -1,5 +1,11 @@
 # Houdini Engine for Unity — Testing Checklist
 
+## Unity project paths — Unity verification pending
+
+- [ ] Start a fresh Engine session in a project with spaces in its path. On first cook, check that `$UNITY_PROJECT` resolves to the project root and `$UNITY_ASSETS` to its Assets folder with forward slashes.
+- [ ] Use the [Land Splat example](CHANGELOG_AND_GUIDE.md#unity-project-paths). Verify both forms load the same image and the stored path still starts with `Assets/`.
+- [ ] Restart the session, then test Session Sync. Check both paths again. Open a copy of the project in another location with a fresh session and verify the image loads without editing the HDA.
+
 ## Tabbed multiparms — Unity verification pending
 
 - [ ] With Hero, Borders and Bushes tabs, drop three different prefabs on Bushes A. Confirm the selected tab stays open, each path is appended once, and Bushes B and Borders keep their weights and paths.
